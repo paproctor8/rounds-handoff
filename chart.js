@@ -45,7 +45,7 @@ el('edit').onclick = () => {
   controls.append(record, add);
   function reopen() {
     show('Edit clinical summary', [
-      field(p.name + ' · Room ' + p.room, input),
+      field(patientLabel(p), input),
       make('p', 'This becomes the interval history in the sample note. Use fictional details only.'),
       controls
     ], [action('Cancel', close), save]);
@@ -56,10 +56,10 @@ el('edit').onclick = () => {
 
 function previewNote() {
   if (!chartAvailable()) return;
-  const { id, name, age, sex, room, reason, day } = current();
+  const { id, name, age, sex, hospital, room, reason, day } = current();
   const observations = state.notes[state.day][id] || '';
   const note = progressNote({
-    name, age, sex, room, reason, hospitalDay: day + state.day,
+    name, age, sex, hospital, room, reason, hospitalDay: day + state.day,
     date: dateString(), summary: state.summaries[state.day][id], observations
   });
   const text = make('pre', note);
@@ -87,7 +87,7 @@ el('preview').onclick = previewNote;
 
 function reviewNote(text) {
   if (!chartAvailable()) return;
-  const { id, name, room } = current();
+  const { id } = current();
   const day = state.day;
   const input = entry(text, 5);
   input.placeholder = 'Enter fictional clinical observations';
@@ -98,7 +98,7 @@ function reviewNote(text) {
     previewNote();
   }, true);
   show('Review clinical update', [
-    make('div', name + ' · Room ' + room, 'patientTag'),
+    patientTag(),
     field('Rounding update', input),
     make('p', 'This update and the clinical summary appear in the sample note.')
   ], [action('Cancel', close), save]);

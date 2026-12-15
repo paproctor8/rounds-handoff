@@ -75,11 +75,11 @@ function buttonLink(label, callback) {
   return button;
 }
 
-const key = 'rounds-handoff.demo.v4';
+const key = 'rounds-handoff.demo.v5';
 function restore() {
   try {
     const data = JSON.parse(sessionStorage.getItem(key));
-    if (data && Array.isArray(data.added) && patientsFor(data, PATIENTS).some(p => p.id === data.patient) && data.saved && data.drafts && data.summaries) return data;
+    if (data && Array.isArray(data.added) && data.hospital && patientsFor(data, PATIENTS, data.hospital).some(p => p.id === data.patient) && data.saved && data.drafts && data.summaries) return data;
   } catch { el('memory').hidden = false; }
   return initialState(PATIENTS);
 }
@@ -90,7 +90,9 @@ function persist() {
     el('memory').hidden = true;
   } catch { el('memory').hidden = false; }
 }
-const patients = () => patientsFor(state, PATIENTS);
+const hospitals = () => [...new Set(patientsFor(state, PATIENTS).map(p => p.hospital))];
+const patients = () => patientsFor(state, PATIENTS, state.hospital);
+const patientLabel = p => p.name + ' · ' + p.hospital + ' · Room ' + p.room;
 const current = () => patients().find(p => p.id === state.patient);
 const saved = () => state.saved[state.patient];
 const openItems = id => REQUESTS_ENABLED ? requestList(state, id).filter(r => r.state !== 'Done') : [];
@@ -122,6 +124,20 @@ function toast(message) {
   timer = setTimeout(() => { el('toast').hidden = true; }, 1800);
 }
 
+function populateHospitals(select) {
+  const options = hospitals().map(name => new Option(name, name));
+  select.replaceChildren(...options);
+  select.value = state.hospital;
+}
+function switchHospital(name) {
+  state.hospital = name;
+  state.patient = patients()[0].id;
+  el('search').value = '';
+  listPosition = el('list').scrollTop = 0;
+  render();
+}
+el('hospitalFilter').onchange = event => switchHospital(event.target.value);
+
 function matches() {
   const query = el('search').value.trim().toLowerCase();
   return patients().filter(p => (p.name + ' ' + p.room).toLowerCase().includes(query));
@@ -130,6 +146,8 @@ function matches() {
 function renderRoster() {
   const all = patients();
   const total = all.filter(p => state.seen[state.day][p.id]).length;
+  el('hospitalLabel').textContent = state.hospital;
+  populateHospitals(el('hospitalFilter'));
   el('date').textContent = dateString();
   el('totals').hidden = !VISITS_ENABLED;
   el('visitCount').textContent = total + ' of ' + all.length + ' seen today';
@@ -152,7 +170,7 @@ function renderRoster() {
     const preview = handoff.version === 1 && p.preview ? p.preview : handoff.text;
     if (HANDOFF_ENABLED && preview) info.append(make('span', preview, 'preview'));
     const visitStatus = visit ? 'Seen today by ' + byline(visit) : 'Not seen today';
-    row.setAttribute('aria-label', ['Room ' + p.room, p.name, VISITS_ENABLED && visitStatus,
+    row.setAttribute('aria-label', [p.hospital, 'Room ' + p.room, p.name, VISITS_ENABLED && visitStatus,
       pending && pending + ' open follow-up' + (pending > 1 ? 's' : ''), HANDOFF_ENABLED && preview]
       .filter(Boolean).join('. '));
     row.append(make('span', p.room, 'roomTile'), info);
@@ -191,6 +209,7 @@ el('undoSeen').onclick = () => {
 
 function renderPatient() {
   const p = current();
+  el('backHospital').textContent = p.hospital;
   el('room').textContent = 'Room ' + p.room;
   el('name').textContent = p.name;
   renderVisit();
@@ -200,7 +219,7 @@ function renderPatient() {
   const next = sorted[sorted.findIndex(row => row.id === p.id) + 1];
   const text = make('span');
   if (next) text.append(make('small', 'Next patient'), make('strong', next.room + '  ' + next.name));
-  else text.append(make('small', 'End of list'), make('strong', 'Back to 4 West'));
+  else text.append(make('small', 'End of list'), make('strong', 'Back to ' + p.hospital));
   el('next').replaceChildren(text, icon('right'));
   el('next').onclick = next ? () => selectPatient(next) : returnToList;
 }
@@ -228,7 +247,9 @@ function navigate(patient) {
 }
 function selectPatient(p) {
   // Browser Back returns to the roster even after stepping through several rooms.
-  if (el('detail').hidden) history.pushState({ roundingDetail: true }, '');
+  const entry = { roundingDetail: p.id };
+  if (el('detail').hidden) history.pushState(entry, '');
+  else history.replaceState(entry, '');
   navigate(p);
 }
 function returnToList() {
@@ -237,7 +258,9 @@ function returnToList() {
 }
 window.onpopstate = () => {
   if (modal.open) close();
-  navigate(history.state?.roundingDetail ? current() : null);
+  const patient = patients().find(p => p.id === history.state?.roundingDetail);
+  if (!patient && history.state?.roundingDetail) history.replaceState(null, '');
+  navigate(patient);
 };
 el('back').onclick = returnToList;
 el('search').oninput = renderRoster;
@@ -251,25 +274,42 @@ el('add').onclick = () => {
   if (!ADD_PATIENT_ENABLED) return;
   const name = make('input');
   const room = make('input');
+  const hospital = make('select');
+  hospital.id = 'newHospital';
+  populateHospitals(hospital);
+  hospital.add(new Option('Add another hospital…', '__new__'));
+  const other = make('input');
+  other.id = 'hospitalName';
+  other.maxLength = 60;
+  other.autocomplete = 'off';
+  const hospitalField = field('Hospital name', other);
+  function selectedHospital() {
+    if (hospital.value !== '__new__') return hospital.value;
+    const typed = normalizeText(other.value).replace(/\s+/g, ' ');
+    if (typed === '__new__') return '';
+    return hospitals().find(h => h.toLowerCase() === typed.toLowerCase()) || typed;
+  }
   name.id = 'newName';
   room.id = 'newRoom';
   name.maxLength = 60;
   room.maxLength = 12;
   name.autocomplete = room.autocomplete = 'off';
   const add = action('Add patient', () => {
-    const p = addPatient(state, name.value, room.value);
+    const p = addPatient(state, name.value, room.value, selectedHospital());
     if (!p) return;
     close();
+    state.hospital = p.hospital;
     el('search').value = '';
     listPosition = el('list').scrollTop = 0;
     selectPatient(p);
   }, true);
-  name.oninput = room.oninput = () => {
-    add.disabled = !normalizeText(name.value) || !normalizeText(room.value);
+  name.oninput = room.oninput = other.oninput = hospital.onchange = () => {
+    hospitalField.hidden = hospital.value !== '__new__';
+    add.disabled = !normalizeText(name.value) || !normalizeText(room.value) || !selectedHospital();
   };
   name.oninput();
   show('Add patient', [make('p', 'Use a fictional name and room. This patient stays in this demo tab.'),
-    field('Patient name', name), field('Room', room)], [action('Cancel', close), add]);
+    field('Hospital', hospital), hospitalField, field('Patient name', name), field('Room', room)], [action('Cancel', close), add]);
   name.focus();
 };
 
@@ -288,7 +328,9 @@ function settings() {
     state.day = 1 - state.day;
     close();
     if (!current()) {
+      if (!patients().length) state.hospital = PATIENTS[0].hospital;
       state.patient = patients()[0].id;
+      el('search').value = '';
       history.replaceState(null, '');
       navigate(null);
     } else render();
@@ -306,7 +348,7 @@ function settings() {
   const label = make('label', '', 'checkLine');
   label.append(chart, 'Show chart notes for sample patients');
   const reset = buttonLink('Reset demo', () => show('Reset this demo?', [
-    make('p', 'Restore the six fictional patients and clear your changes in this tab.')
+    make('p', 'Restore both sample hospitals and clear your changes in this tab.')
   ], [action('Cancel', close), action('Reset demo', () => {
     state = initialState(PATIENTS);
     history.replaceState(null, '');
@@ -323,6 +365,7 @@ function settings() {
 }
 function guide() {
   show('Try a round', [
+    make('p', 'Tap the hospital name to switch lists. Each hospital has its own patients and daily visit count.'),
     make('p', 'Tap a room. Mark seen today after a visit. Names turn gray for everyone and return to bold the next morning.'),
     make('p', 'Dictate a handoff and anything to follow up on. Review before saving. An orange flag means a follow-up is still open. Tap Update beside it to report back.'),
     make('p', 'Use Demo to change NPs, advance a day or try the optional sample chart.'),
@@ -332,6 +375,6 @@ function guide() {
 el('demo').onclick = settings;
 el('guide').onclick = guide;
 window.addEventListener('DOMContentLoaded', () => {
-  if (history.state?.roundingDetail) el('detail').hidden = false;
+  if (history.state?.roundingDetail === state.patient) el('detail').hidden = false;
   render();
 });

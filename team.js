@@ -1,6 +1,6 @@
 'use strict';
 
-const patientTag = () => make('div', current().name + ' · Room ' + current().room, 'patientTag');
+const patientTag = () => make('div', patientLabel(current()), 'patientTag');
 
 let captureSession = null;
 function endCapture() {

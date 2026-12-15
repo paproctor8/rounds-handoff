@@ -7,35 +7,38 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; img-src 'self' data:">
   <meta name="theme-color" content="#132b49">
-  <title>Hospital rounds · NovaScribe™ demo</title>
+  <title>NovaScribe™ · Rounds demo</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script defer src="patients.js?v=4"></script>
-  <script defer src="rounds.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="patients.js?v=5"></script>
+  <script defer src="rounds.js?v=5"></script>
   <script defer src="voice.js"></script>
-  <script defer src="requests.js?v=4"></script>
-  <script defer src="reply.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
-  <script defer src="chart.js?v=4"></script>
-  <script defer src="team.js?v=4"></script>
+  <script defer src="requests.js?v=5"></script>
+  <script defer src="reply.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
+  <script defer src="chart.js?v=5"></script>
+  <script defer src="team.js?v=5"></script>
 </head>
 <body>
-  <main id="phone" aria-label="Hospital rounds demo">
+  <main id="phone" aria-label="Inpatient rounding demo">
     <header>
       <div class="brand">
         <img src="mark.svg" width="29" height="29" alt="">NovaScribe
         <button id="demo" aria-label="Demo controls" aria-haspopup="dialog"><span>Demo <i data-icon="down"></i></span></button>
       </div>
       <nav id="navigation" hidden>
-        <button id="back"><i data-icon="left"></i>4 West</button>
+        <button id="back"><i data-icon="left"></i><span id="backHospital"></span></button>
         <span id="room"></span>
       </nav>
     </header>
     <noscript>Enable JavaScript to try the demo.</noscript>
     <div id="memory" class="warning" hidden>Changes will be lost on reload. Tab storage is unavailable.</div>
-    <section class="screen" id="list" aria-labelledby="ward">
+    <section class="screen" id="list" aria-labelledby="hospitalLabel">
       <div class="intro">
-        <h1 id="ward" tabindex="-1">4 West</h1>
+        <h1 id="ward" tabindex="-1">
+          <span id="hospitalLabel"></span><i data-icon="down"></i>
+          <select id="hospitalFilter" aria-label="Switch hospital"></select>
+        </h1>
         <p>Internal Medicine <b>·</b> <span id="date"></span></p>
         <div id="totals">
           <strong id="visitCount" aria-live="polite"></strong>

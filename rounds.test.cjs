@@ -3,16 +3,19 @@ const assert = require('node:assert/strict');
 const { initialState, patientsFor, addPatient, markSeen, undoSeen, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
 
 const patient = {
-  id: 'one', name: 'Example A', room: '401', age: 66, sex: 'F', day: 3,
+  id: 'one', name: 'Example A', hospital: 'Oak Hill Hospital', room: '401', age: 66, sex: 'F', day: 3,
   reason: 'Observation', team: 'TEAM_ONLY', summary: 'First day', tomorrow: 'Second day'
 };
 const setup = () => initialState([patient, { ...patient, id: 'two', room: '402', team: '' }]);
 
 test('Added patients stay in room order with independent visits, no chart and no borrowed handoff', () => {
   const s = setup();
-  assert.equal(addPatient(s, '   ', '400A'), null);
-  assert.equal(addPatient(s, 'Fictional name', ''), null);
-  const a = addPatient(s, '  Fictional A ', ' 400A ');
+  assert.equal(addPatient(s, '   ', '400A', patient.hospital), null);
+  assert.equal(addPatient(s, 'Fictional name', '', patient.hospital), null);
+  assert.equal(addPatient(s, 'Fictional name', '400A', '  '), null);
+  assert.equal(addPatient(s, 'Fictional name', '400A', 'X'.repeat(61)), null);
+  const a = addPatient(s, '  Fictional A ', ' 400A ', '  Oak Hill Hospital  ');
+  assert.equal(a.hospital, patient.hospital);
   assert.deepEqual(patientsFor(s, [patient]).map(p => p.room), ['400A', '401']);
   assert.equal(a.name, 'Fictional A');
   assert.equal(a.summary, undefined);
@@ -21,11 +24,33 @@ test('Added patients stay in room order with independent visits, no chart and no
   assert.ok(markSeen(s));
   assert.equal(s.seen[0].one, undefined);
   s.day = 1;
-  const b = addPatient(s, 'Fictional B', '12');
+  const b = addPatient(s, 'Fictional B', '7', patient.hospital);
   assert.deepEqual(patientsFor(s, [patient]).map(p => p.id), [b.id, a.id, patient.id]);
   assert.deepEqual(s.seen[1], {});
   s.day = 0;
   assert.equal(patientsFor(s, [patient]).length, 2);
+});
+
+test('Same room across hospitals has separate visits and handoffs, including the next morning', () => {
+  const s = initialState([patient]);
+  const other = addPatient(s, 'Example B', patient.room, 'Valley Medical Center');
+  const earlier = addPatient(s, 'Example C', '12', other.hospital);
+  const ids = hospital => patientsFor(s, [patient], hospital).map(p => p.id);
+  assert.deepEqual(ids(), [patient.id, earlier.id, other.id]);
+  assert.deepEqual(ids(patient.hospital), [patient.id]);
+  assert.deepEqual(ids(other.hospital), [earlier.id, other.id]);
+
+  s.patient = other.id;
+  assert.ok(markSeen(s));
+  assert.equal(s.seen[0][patient.id], undefined);
+  editDraft(s, 'Valley handoff');
+  assert.ok(saveDraft(s));
+  s.day = 1;
+  s.patient = patient.id;
+  assert.ok(markSeen(s));
+  assert.equal(s.seen[1][other.id], undefined);
+  assert.equal(s.saved[patient.id].text, patient.team);
+  assert.equal(s.saved[other.id].text, 'Valley handoff');
 });
 
 test('Visits are explicit, shared by all NPs, and independent of patient requests and charting', () => {
@@ -124,6 +149,7 @@ test('Chart text only uses clinical fields on either day', () => {
       ...patient, date: 'Example date', hospitalDay: patient.day + day,
       summary: state.summaries[day].one, saved: state.saved.one
     });
+    assert.ok(note.includes(patient.hospital));
     assert.ok(note.includes(day ? patient.tomorrow : patient.summary));
     assert.ok(!note.includes('TEAM_ONLY'));
   }

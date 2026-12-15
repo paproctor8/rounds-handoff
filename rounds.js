@@ -28,7 +28,7 @@ function initialState(patients, date = new Date()) {
     }
   }
   return {
-    patient: patients[0].id, role: 'np', day: 0, start: date.getTime(),
+    hospital: patients[0].hospital, patient: patients[0].id, role: 'np', day: 0, start: date.getTime(),
     saved, summaries, seen, drafts: { np: {}, md: {}, pa: {} },
     chart: false, notes: [{}, {}], added: [],
     requests: patients.filter(p => p.followUp).map(p => ({
@@ -38,17 +38,21 @@ function initialState(patients, date = new Date()) {
   };
 }
 
-function patientsFor(state, patients) {
+function patientsFor(state, patients, hospital = '') {
+  const order = { numeric: true, sensitivity: 'base' };
   return [...patients, ...state.added.filter(p => p.dayAdded <= state.day)]
-    .sort((a, b) => a.room.localeCompare(b.room, 'en', { numeric: true, sensitivity: 'base' }));
+    .filter(p => !hospital || p.hospital === hospital)
+    .sort((a, b) => a.hospital.localeCompare(b.hospital, 'en', order) || a.room.localeCompare(b.room, 'en', order));
 }
 
 // All entered examples live in this tab. A patient ID stays stable across room sorting.
-function addPatient(state, name, room) {
+function addPatient(state, name, room, hospital) {
   name = normalizeText(name);
   room = normalizeText(room);
-  if (!ADD_PATIENT_ENABLED || !name || !room || name.length > 60 || room.length > 12) return null;
-  const patient = { id: 'demo' + (state.added.length + 1), name, room, dayAdded: state.day };
+  hospital = normalizeText(hospital || '').replace(/\s+/g, ' ');
+  if (!ADD_PATIENT_ENABLED || !name || !room || !hospital ||
+      name.length > 60 || room.length > 12 || hospital.length > 60) return null;
+  const patient = { id: 'demo' + (state.added.length + 1), name, room, hospital, dayAdded: state.day };
   state.added.push(patient);
   state.saved[patient.id] = { text: '', author: state.role, version: 0, time: 0 };
   return patient;
@@ -108,11 +112,12 @@ function saveDraft(state, now = Date.now()) {
 }
 
 // Only the clinical fields passed here can appear in the preview and clipboard.
-function progressNote({ name, room, age, sex, hospitalDay, reason, date, summary, observations }) {
+function progressNote({ name, hospital, room, age, sex, hospitalDay, reason, date, summary, observations }) {
   return [
     'INTERNAL MEDICINE  /  PROGRESS NOTE',
     date + '  |  Hospital day ' + hospitalDay,
-    name + '  |  ' + age + sex + '  |  Room ' + room,
+    name + '  |  ' + age + sex,
+    [hospital, 'Room ' + room].filter(Boolean).join('  |  '),
     '', 'Reason for admission', reason,
     '', 'Interval history', summary,
     ...(observations ? ['', 'Rounding update', observations] : []),
