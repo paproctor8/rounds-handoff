@@ -9,7 +9,7 @@ const paths = {
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
   check: 'm4 12 5 5L20 6',
   saved: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-14 0 3 3 5-6',
-  left: 'm15 6-6 6 6 6', right: 'm9 6 6 6-6 6',
+  left: 'm15 6-6 6 6 6',
   close: 'M6 6l12 12M18 6 6 18',
   sun: 'M6 16a6 6 0 0 1 12 0M2 17h20M6 21h12M12 7V3m-2 2 2-2 2 2M3 9l2 2M21 9l-2 2',
   copy: 'M8 9h12v13H8ZM15 5V2H3v14h1'
@@ -282,13 +282,6 @@ function renderPatient() {
   renderVisit();
   renderTeam();
   renderChart();
-  const sorted = patients();
-  const next = sorted[sorted.findIndex(row => row.id === p.id) + 1];
-  const text = make('span');
-  if (next) text.append(make('small', 'Next patient'), make('strong', next.room + '  ' + next.name));
-  else text.append(make('small', 'End of list'), make('strong', 'Back to ' + p.hospital));
-  el('next').replaceChildren(text, icon('right'));
-  el('next').onclick = next ? () => selectPatient(next) : returnToList;
 }
 
 let listPosition = 0;
@@ -320,10 +313,7 @@ function navigate(patient) {
   }
 }
 function selectPatient(p) {
-  // Browser Back returns to the roster even after stepping through several rooms.
-  const entry = { roundingDetail: p.id };
-  if (el('detail').hidden) history.pushState(entry, '');
-  else history.replaceState(entry, '');
+  history.pushState({ roundingDetail: p.id }, '');
   navigate(p);
 }
 function returnToList() {

@@ -8,7 +8,7 @@ Switch between two fictional hospitals with separate inpatient lists for one tea
 
 ## Switch hospitals
 
-Tap **Oak Hill Hospital** at the top to select **Valley Medical Center**. Each list has its own room order, search results, daily visit count and follow-ups. Both hospitals have a room 401. Evelyn Brooks at Oak Hill and Grace Turner at Valley have separate handoffs and visit histories. The selected hospital also appears on the patient screen, dictation review and sample chart.
+Tap **Oak Hill Hospital** at the top to select **Valley Medical Center**. Each list has its own room order, search results, daily visit count and follow-ups. Both hospitals have a room 401. Evelyn Brooks at Oak Hill and Grace Turner at Valley have separate handoffs and visit histories. The selected hospital also appears on the patient screen, dictation review and sample chart. Tap the hospital name at the top of a patient screen to return to the same list and choose any patient.
 
 ## Walk through Oak Hill Hospital
 

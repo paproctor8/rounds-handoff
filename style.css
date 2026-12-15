@@ -118,7 +118,7 @@ input::placeholder, textarea::placeholder { color: #64738d; opacity: 1; }
   font-weight: 400;
   border-bottom: 1px solid var(--line);
 }
-.patient:focus-visible, #next:focus-visible { outline-offset: -3px; }
+.patient:focus-visible { outline-offset: -3px; }
 .roomTile {
   min-width: 54px;
   max-width: 88px;
@@ -198,11 +198,6 @@ summary { color: var(--blue); cursor: pointer; padding-block: 6px; }
 #dictate { width: 100%; min-height: 55px; border-radius: 12px; font-size: 19px; gap: 12px; background: linear-gradient(108deg,#5943c8,#5739c8); }
 #dictate svg { width: 24px; height: 24px; }
 #type { margin-top: 4px; }
-#next { margin: 0 var(--pad); padding: 16px 0 22px; border-top: 1px solid var(--line); justify-content: space-between; text-align: left; }
-#next small, #next strong { display: block; }
-#next small { color: var(--muted); font-size: 16px; font-weight: 400; margin-bottom: 4px; }
-#next strong { font-size: 18px; font-weight: 650; white-space: pre-wrap; }
-#next svg { align-self: flex-end; color: var(--muted); }
 #discharge { margin: auto var(--pad) 0; border-top: 1px solid var(--line); min-height: 56px; color: #a53232; }
 .dischargeIdentity strong { display: block; font-size: 18px; }
 .dischargeIdentity span { color: var(--muted); font-size: 15px; }
@@ -269,7 +264,6 @@ pre { background: #f3f6fb; margin: 0; white-space: pre-wrap; padding: 12px; font
   #identity { padding-block: 15px 18px; }
   #followUps { margin-top: 15px; }
   #updateActions { padding-block: 12px; }
-  #next { padding-block: 10px 16px; }
 }
 @media (max-width: 360px) {
   :root { --pad: 16px; }
