@@ -140,6 +140,23 @@ input::placeholder, textarea::placeholder { color: #64738d; opacity: 1; }
 #roster > p, #roster > .link { margin: 16px var(--pad) 0; }
 #add { padding: 0 var(--pad); font-size: 18px; min-height: 63px; gap: 10px; }
 #add svg { width: 24px; height: 24px; }
+#discharged { border-top: 1px solid var(--line); background: #f6f9fd; }
+#discharged summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px var(--pad);
+  color: var(--text);
+  font-weight: 600;
+  list-style: none;
+  outline-offset: -3px;
+}
+#discharged summary::-webkit-details-marker { display: none; }
+#discharged[open] svg { transform: rotate(180deg); }
+.dischargedPatient { margin: 0 var(--pad); padding: 12px 0 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.dischargedPatient strong { font-size: 17px; }
+.dischargedPatient .byline { font-size: 14px; }
+.dischargedPatient .link { font-weight: 600; }
 
 /* Patient screen */
 #detail { display: flex; flex-direction: column; overflow-wrap: anywhere; }
@@ -181,11 +198,15 @@ summary { color: var(--blue); cursor: pointer; padding-block: 6px; }
 #dictate { width: 100%; min-height: 55px; border-radius: 12px; font-size: 19px; gap: 12px; background: linear-gradient(108deg,#5943c8,#5739c8); }
 #dictate svg { width: 24px; height: 24px; }
 #type { margin-top: 4px; }
-#next { margin: auto var(--pad) 0; padding: 16px 0 22px; border-top: 1px solid var(--line); justify-content: space-between; text-align: left; }
+#next { margin: 0 var(--pad); padding: 16px 0 22px; border-top: 1px solid var(--line); justify-content: space-between; text-align: left; }
 #next small, #next strong { display: block; }
 #next small { color: var(--muted); font-size: 16px; font-weight: 400; margin-bottom: 4px; }
 #next strong { font-size: 18px; font-weight: 650; white-space: pre-wrap; }
 #next svg { align-self: flex-end; color: var(--muted); }
+#discharge { margin: auto var(--pad) 0; border-top: 1px solid var(--line); min-height: 56px; color: #a53232; }
+.dischargeIdentity strong { display: block; font-size: 18px; }
+.dischargeIdentity span { color: var(--muted); font-size: 15px; }
+.primary.danger { background: #ac3137; }
 #chartSection { border-top: 1px solid var(--line); padding-block: 16px; }
 #clinical { color: var(--text); white-space: pre-wrap; margin-bottom: 10px; }
 
@@ -226,7 +247,7 @@ pre { background: #f3f6fb; margin: 0; white-space: pre-wrap; padding: 12px; font
 .recording svg { background: #c42d3d; }
 .clock { margin-left: auto; font-variant-numeric: tabular-nums; }
 .recordBox ~ p.say { background: #f3f6fb; border-radius: 9px; color: var(--text); padding: 13px; font-size: 16px; }
-#toast { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; background: #142d4a; color: white; border-radius: 10px; padding: 11px 14px; pointer-events: none; font-size: 14px; box-shadow: 0 3px 12px #061a3224; }
+#toast { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; background: #142d4a; color: white; border-radius: 10px; padding: 11px 14px; pointer-events: none; font-size: 14px; box-shadow: 0 3px 12px #061a3224; overflow-wrap: anywhere; }
 @media (hover: hover) {
   .link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .primary:hover, #dictate:hover { filter: brightness(.93); }

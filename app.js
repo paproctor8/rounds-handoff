@@ -79,7 +79,14 @@ const key = 'rounds-handoff.demo.v5';
 function restore() {
   try {
     const data = JSON.parse(sessionStorage.getItem(key));
-    if (data && Array.isArray(data.added) && data.hospital && patientsFor(data, PATIENTS, data.hospital).some(p => p.id === data.patient) && data.saved && data.drafts && data.summaries) return data;
+    if (data && Array.isArray(data.added) && data.hospital && data.saved && data.drafts && data.summaries) {
+      data.discharged ??= {};
+      if (patientsFor(data, PATIENTS, data.hospital, 'all').length) {
+        const active = patientsFor(data, PATIENTS, data.hospital);
+        if (!active.some(p => p.id === data.patient)) data.patient = active[0]?.id ?? null;
+        return data;
+      }
+    }
   } catch { el('memory').hidden = false; }
   return initialState(PATIENTS);
 }
@@ -90,7 +97,8 @@ function persist() {
     el('memory').hidden = true;
   } catch { el('memory').hidden = false; }
 }
-const hospitals = () => [...new Set(patientsFor(state, PATIENTS).map(p => p.hospital))];
+// Keep a hospital selectable even when its last patient was discharged.
+const hospitals = () => [...new Set(patientsFor(state, PATIENTS, '', 'all').map(p => p.hospital))];
 const patients = () => patientsFor(state, PATIENTS, state.hospital);
 const patientLabel = p => p.name + ' · ' + p.hospital + ' · Room ' + p.room;
 const current = () => patients().find(p => p.id === state.patient);
@@ -131,7 +139,8 @@ function populateHospitals(select) {
 }
 function switchHospital(name) {
   state.hospital = name;
-  state.patient = patients()[0].id;
+  state.patient = patients()[0]?.id ?? null;
+  el('discharged').open = false;
   el('search').value = '';
   listPosition = el('list').scrollTop = 0;
   render();
@@ -149,16 +158,19 @@ function renderRoster() {
   el('hospitalLabel').textContent = state.hospital;
   populateHospitals(el('hospitalFilter'));
   el('date').textContent = dateString();
-  el('totals').hidden = !VISITS_ENABLED;
+  el('totals').hidden = !VISITS_ENABLED || !all.length;
   el('visitCount').textContent = total + ' of ' + all.length + ' seen today';
-  el('visitProgress').max = all.length;
+  el('visitProgress').max = Math.max(1, all.length);
   el('visitProgress').value = total;
+  el('search').closest('label').hidden = !all.length;
   el('add').hidden = !ADD_PATIENT_ENABLED;
+  renderDischarged();
   const list = el('roster');
   list.replaceChildren();
   for (const p of matches()) {
     const visit = VISITS_ENABLED && state.seen[state.day][p.id];
     const row = make('button', '', visit ? 'patient seen' : 'patient');
+    row.id = 'active-' + p.id;
     const info = make('span', '', 'info');
     const top = make('span', '', 'patientName');
     top.append(make('strong', p.name));
@@ -177,7 +189,9 @@ function renderRoster() {
     row.onclick = () => selectPatient(p);
     list.append(row);
   }
-  if (!list.childElementCount) {
+  if (!all.length) {
+    list.append(make('p', 'No active patients.'));
+  } else if (!list.childElementCount) {
     list.append(make('p', 'No matching patients.'), buttonLink('Clear search', () => {
       el('search').value = '';
       renderRoster();
@@ -185,6 +199,58 @@ function renderRoster() {
     }));
   }
 }
+
+function renderDischarged() {
+  const rows = patientsFor(state, PATIENTS, state.hospital, 'discharged');
+  const section = el('discharged');
+  section.hidden = !DISCHARGE_ENABLED || !rows.length;
+  if (section.hidden) section.open = false;
+  el('dischargedCount').textContent = 'Discharged (' + rows.length + ')';
+  const list = el('dischargedList');
+  list.replaceChildren();
+  for (const p of rows) {
+    const row = make('div', '', 'dischargedPatient');
+    const restore = buttonLink('Put back on list', () => {
+      if (!restorePatient(state, PATIENTS, p.id)) return;
+      el('search').value = '';
+      render();
+      const restored = el('active-' + p.id);
+      restored.focus({ preventScroll: true });
+      restored.scrollIntoView({ block: 'nearest' });
+      toast(p.name + ' is back on the list');
+    });
+    const title = make('strong', p.room + ' · ' + p.name);
+    title.id = 'discharged-' + p.id;
+    restore.setAttribute('aria-describedby', title.id);
+    row.append(title, make('p', byline(state.discharged[p.id]), 'byline'), restore);
+    list.append(row);
+  }
+}
+
+let justDischarged = null;
+el('discharge').onclick = () => {
+  const p = current();
+  if (!DISCHARGE_ENABLED || !p) return;
+  const identity = make('p', '', 'dischargeIdentity');
+  identity.append(make('strong', p.name), make('span', p.hospital + ' · Room ' + p.room));
+  const content = [
+    identity,
+    make('p', 'This removes the patient from the team’s active list. Any NP can put them back from Discharged.')
+  ];
+  const count = openItems(p.id).length;
+  if (count) content.push(make('p', (count === 1 ? '1 open follow-up' : count + ' open follow-ups') +
+    ' will be hidden until the patient is back on the list.', 'warning'));
+  const confirm = action('Yes, discharge', () => {
+    if (!dischargePatient(state, PATIENTS, p.id, nowOnRound())) return;
+    close();
+    persist();
+    el('search').value = '';
+    justDischarged = p.id;
+    returnToList();
+  }, true);
+  confirm.classList.add('danger');
+  show('Discharge patient?', content, [action('Cancel', close), confirm]);
+};
 
 function renderVisit() {
   el('visit').hidden = !VISITS_ENABLED;
@@ -209,6 +275,7 @@ el('undoSeen').onclick = () => {
 
 function renderPatient() {
   const p = current();
+  el('discharge').hidden = !DISCHARGE_ENABLED;
   el('backHospital').textContent = p.hospital;
   el('room').textContent = 'Room ' + p.room;
   el('name').textContent = p.name;
@@ -244,6 +311,13 @@ function navigate(patient) {
   const screen = patient ? 'detail' : 'list';
   el(screen).scrollTop = patient ? 0 : listPosition;
   el(patient ? 'name' : 'ward').focus({ preventScroll: true });
+  if (!patient && justDischarged) {
+    el('discharged').open = true;
+    const row = el('discharged-' + justDischarged).parentElement;
+    row.scrollIntoView({ block: 'nearest' });
+    row.querySelector('button').focus({ preventScroll: true });
+    justDischarged = null;
+  }
 }
 function selectPatient(p) {
   // Browser Back returns to the roster even after stepping through several rooms.
@@ -328,8 +402,8 @@ function settings() {
     state.day = 1 - state.day;
     close();
     if (!current()) {
-      if (!patients().length) state.hospital = PATIENTS[0].hospital;
-      state.patient = patients()[0].id;
+      if (!hospitals().includes(state.hospital)) state.hospital = PATIENTS[0].hospital;
+      state.patient = patients()[0]?.id ?? null;
       el('search').value = '';
       history.replaceState(null, '');
       navigate(null);
@@ -367,6 +441,7 @@ function guide() {
   show('Try a round', [
     make('p', 'Tap the hospital name to switch lists. Each hospital has its own patients and daily visit count.'),
     make('p', 'Tap a room. Mark seen today after a visit. Names turn gray for everyone and return to bold the next morning.'),
+    make('p', 'To remove a patient, tap Discharge patient and confirm. To undo it, open Discharged below the hospital list and tap Put back on list.'),
     make('p', 'Dictate a handoff and anything to follow up on. Review before saving. An orange flag means a follow-up is still open. Tap Update beside it to report back.'),
     make('p', 'Use Demo to change NPs, advance a day or try the optional sample chart.'),
     make('p', 'English speech recognition and drafting run on this device. First use downloads about 66 MB. No real messages, orders or notes are sent. Use fictional details only.', 'subtle')
@@ -375,6 +450,6 @@ function guide() {
 el('demo').onclick = settings;
 el('guide').onclick = guide;
 window.addEventListener('DOMContentLoaded', () => {
-  if (history.state?.roundingDetail === state.patient) el('detail').hidden = false;
+  if (current() && history.state?.roundingDetail === state.patient) el('detail').hidden = false;
   render();
 });

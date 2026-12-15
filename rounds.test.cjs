@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { initialState, patientsFor, addPatient, markSeen, undoSeen, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
+const { initialState, patientsFor, addPatient, dischargePatient, restorePatient, markSeen, undoSeen, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
 
 const patient = {
   id: 'one', name: 'Example A', hospital: 'Oak Hill Hospital', room: '401', age: 66, sex: 'F', day: 3,
@@ -51,6 +51,64 @@ test('Same room across hospitals has separate visits and handoffs, including the
   assert.equal(s.seen[1][other.id], undefined);
   assert.equal(s.saved[patient.id].text, patient.team);
   assert.equal(s.saved[other.id].text, 'Valley handoff');
+});
+
+test('Discharge and restore apply only to the selected stay, even with duplicate room numbers', () => {
+  const roster = [patient, { ...patient, id: 'two', hospital: 'Other Hospital' }];
+  const s = initialState(roster);
+  const ids = view => patientsFor(s, roster, '', view).map(p => p.id);
+  assert.equal(dischargePatient(s, roster, 'two', 100), false);
+  assert.ok(dischargePatient(s, roster, 'one', 123));
+  assert.deepEqual(s.discharged.one, { author: 'np', time: 123 });
+  assert.equal(s.patient, null);
+  assert.deepEqual(ids(), ['two']);
+  assert.deepEqual(ids('discharged'), ['one']);
+  assert.deepEqual(ids('all'), ['one', 'two']);
+  assert.equal(dischargePatient(s, roster, 'one', 456), false);
+  assert.equal(s.discharged.one.time, 123);
+  s.hospital = 'Other Hospital';
+  assert.equal(restorePatient(s, roster, 'one'), false);
+  s.hospital = patient.hospital;
+  s.role = 'pa';
+  assert.ok(restorePatient(s, roster, 'one'));
+  assert.equal(restorePatient(s, roster, 'one'), false);
+  assert.equal(s.patient, 'one');
+  assert.deepEqual(ids(), ['one', 'two']);
+  assert.deepEqual(ids('discharged'), []);
+});
+
+test('Putting a patient back keeps visits, handoff, replies and chart data on their original day', () => {
+  const roster = [{ ...patient, followUp: 'Check in' }, { ...patient, id: 'two', room: '402' }];
+  const s = initialState(roster);
+  assert.ok(markSeen(s));
+  editDraft(s, 'Edited handoff');
+  assert.ok(saveDraft(s));
+  s.requests[0].reply = 'Still waiting';
+  s.notes[0].one = 'Sample only';
+  const before = structuredClone(s);
+  assert.ok(dischargePatient(s, roster, 'one', 123));
+  assert.equal(s.patient, 'two');
+  assert.ok(restorePatient(s, roster, 'one'));
+  assert.deepEqual(s, before);
+  assert.ok(dischargePatient(s, roster, 'one', 456));
+  const tomorrow = JSON.parse(JSON.stringify(s));
+  tomorrow.day = 1;
+  assert.deepEqual(patientsFor(tomorrow, roster).map(p => p.id), ['two']);
+  assert.ok(restorePatient(tomorrow, roster, 'one'));
+  assert.deepEqual(tomorrow, { ...before, day: 1 });
+  assert.equal(tomorrow.seen[1].one, undefined);
+});
+
+test('A hospital with only a discharged demo patient can still be selected and restored', () => {
+  const s = initialState([patient]);
+  const added = addPatient(s, 'Example B', '401', 'Other Hospital');
+  s.hospital = added.hospital;
+  s.patient = added.id;
+  assert.ok(dischargePatient(s, [patient], added.id, 123));
+  assert.deepEqual(patientsFor(s, [patient], s.hospital), []);
+  assert.deepEqual(patientsFor(s, [patient], s.hospital, 'all'), [added]);
+  assert.ok(restorePatient(s, [patient], added.id));
+  assert.deepEqual(patientsFor(s, [patient], s.hospital), [added]);
 });
 
 test('Visits are explicit, shared by all NPs, and independent of patient requests and charting', () => {

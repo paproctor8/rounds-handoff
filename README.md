@@ -20,6 +20,14 @@ Tap **Oak Hill Hospital** at the top to select **Valley Medical Center**. Each l
 
 Use **Edit** to revise the shared handoff directly. **Add patient** defaults to the current hospital. Select another hospital or choose **Add another hospital…** to start a new list with its first fictional patient. The **Demo** menu also offers reset and optional chart notes for the nine built-in patients. The sample progress note includes only the patient header, daily clinical summary and clinical update.
 
+## Discharge and put back
+
+Open a patient, tap **Discharge patient**, check the name, hospital and room, then tap **Yes, discharge**. Cancel leaves the patient on the list. If anything is still open, the confirmation tells you how many follow-ups will be hidden. Discharge only changes the demo roster. It does not complete follow-ups or send anything to a hospital.
+
+The **Discharged** section opens below that hospital’s list. Tap **Put back on list** to undo a mistake. You can reopen the section later, even after changing NPs or reloading the same tab. A hospital stays selectable when its active list is empty.
+
+Try it with room 401. Discharge Evelyn at Oak Hill, switch to Valley and check that Grace is still there. Switch back and restore Evelyn. Her handoff, follow-ups and any visit today are still there. **Next morning** starts a new visit count. The demo covers two mornings in one tab and does not simulate readmission or automatic deletion.
+
 ## What runs locally
 
 - English speech recognition loads about 66 MB of [bundled assets](voice/NOTICE.md) on first use. Use a current browser with microphone permission over HTTPS or localhost. Clips stop after 90 seconds. Short dictations work best.
@@ -30,4 +38,4 @@ Use **Edit** to revise the shared handoff directly. **Add patient** defaults to 
 
 ## Development
 
-Serve this directory on localhost with `python3 -m http.server 8000 --bind 127.0.0.1`. No build or API key is needed. Run `node --test *.test.cjs` for visit, roster, follow-up, handoff and chart tests. Demo feature switches live in `rounds.js`.
+Serve this directory on localhost with `python3 -m http.server 8000 --bind 127.0.0.1`. No build or API key is needed. Run `node --test *.test.cjs` for visit, roster, discharge, restore, follow-up, handoff and chart tests. Demo feature switches live in `rounds.js`.

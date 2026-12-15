@@ -9,15 +9,15 @@
   <meta name="theme-color" content="#132b49">
   <title>NovaScribe™ · Rounds demo</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script defer src="patients.js?v=5"></script>
-  <script defer src="rounds.js?v=5"></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script defer src="patients.js?v=6"></script>
+  <script defer src="rounds.js?v=6"></script>
   <script defer src="voice.js"></script>
-  <script defer src="requests.js?v=5"></script>
-  <script defer src="reply.js?v=5"></script>
-  <script defer src="app.js?v=5"></script>
-  <script defer src="chart.js?v=5"></script>
-  <script defer src="team.js?v=5"></script>
+  <script defer src="requests.js?v=6"></script>
+  <script defer src="reply.js?v=6"></script>
+  <script defer src="app.js?v=6"></script>
+  <script defer src="chart.js?v=6"></script>
+  <script defer src="team.js?v=6"></script>
 </head>
 <body>
   <main id="phone" aria-label="Inpatient rounding demo">
@@ -48,6 +48,10 @@
       </div>
       <div id="roster"></div>
       <button class="link" id="add"><i data-icon="plus"></i>Add patient</button>
+      <details id="discharged" hidden>
+        <summary><span id="dischargedCount"></span><i data-icon="down"></i></summary>
+        <div id="dischargedList"></div>
+      </details>
     </section>
     <section class="screen" id="detail" aria-labelledby="name" hidden>
       <div id="identity">
@@ -77,6 +81,7 @@
         <p id="clinical"></p>
         <button class="secondary" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
       </section>
+      <button class="link" id="discharge" aria-haspopup="dialog" hidden>Discharge patient</button>
       <button id="next"></button>
     </section>
     <div id="toast" role="status" hidden></div>

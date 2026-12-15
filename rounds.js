@@ -5,6 +5,7 @@ const VISITS_ENABLED = true;
 const REQUESTS_ENABLED = true;
 const HANDOFF_ENABLED = true;
 const ADD_PATIENT_ENABLED = true;
+const DISCHARGE_ENABLED = true;
 const LIMIT = 1000;
 
 function initialState(patients, date = new Date()) {
@@ -30,7 +31,7 @@ function initialState(patients, date = new Date()) {
   return {
     hospital: patients[0].hospital, patient: patients[0].id, role: 'np', day: 0, start: date.getTime(),
     saved, summaries, seen, drafts: { np: {}, md: {}, pa: {} },
-    chart: false, notes: [{}, {}], added: [],
+    chart: false, notes: [{}, {}], added: [], discharged: {},
     requests: patients.filter(p => p.followUp).map(p => ({
       patient: p.id, from: 'np', history: [], state: 'Open', day: 0, updatedDay: 0,
       action: p.followUp, reply: ''
@@ -38,11 +39,30 @@ function initialState(patients, date = new Date()) {
   };
 }
 
-function patientsFor(state, patients, hospital = '') {
+function patientsFor(state, patients, hospital = '', view = 'active') {
   const order = { numeric: true, sensitivity: 'base' };
   return [...patients, ...state.added.filter(p => p.dayAdded <= state.day)]
     .filter(p => !hospital || p.hospital === hospital)
+    .filter(p => view === 'all' || (view === 'discharged') === !!state.discharged[p.id])
     .sort((a, b) => a.hospital.localeCompare(b.hospital, 'en', order) || a.room.localeCompare(b.room, 'en', order));
+}
+
+// Discharge only changes list membership. Restoring the same stay preserves its work.
+function dischargePatient(state, patients, id, time) {
+  if (!DISCHARGE_ENABLED || id !== state.patient || !Object.hasOwn(CLINICIANS, state.role)) return false;
+  const active = patientsFor(state, patients, state.hospital);
+  if (!active.some(p => p.id === id)) return false;
+  state.discharged[id] = { author: state.role, time };
+  state.patient = active.find(p => p.id !== id)?.id ?? null;
+  return true;
+}
+
+function restorePatient(state, patients, id) {
+  if (!DISCHARGE_ENABLED || !Object.hasOwn(CLINICIANS, state.role)) return false;
+  if (!patientsFor(state, patients, state.hospital, 'discharged').some(p => p.id === id)) return false;
+  delete state.discharged[id];
+  state.patient = id;
+  return true;
 }
 
 // All entered examples live in this tab. A patient ID stays stable across room sorting.
@@ -126,5 +146,5 @@ function progressNote({ name, hospital, room, age, sex, hospitalDay, reason, dat
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { initialState, patientsFor, addPatient, markSeen, undoSeen, normalizeText, validationError, editDraft, saveDraft, progressNote };
+  module.exports = { initialState, patientsFor, addPatient, dischargePatient, restorePatient, markSeen, undoSeen, normalizeText, validationError, editDraft, saveDraft, progressNote };
 }
