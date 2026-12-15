@@ -1,6 +1,11 @@
 'use strict';
 
 const paths = {
+  mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',
+  down: 'm6 9 6 6 6-6',
+  send: 'M3 11 21 3l-6 18-4-7-8-3Zm8 3L21 3',
+  switch: 'M3 7h16l-4-4m6 14H5l4 4',
+  sparkle: 'M10 4q1 8 8 8-7 0-8 8-1-8-8-8 7 0 8-8Zm9-2v5m-2.5-2.5h5M19 17v4m-2-2h4',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9.3 9a2.8 2.8 0 1 1 4.6 2.3c-1.5 1-1.9 1.4-1.9 2.6M12 17h.01',
   reset: 'M3 4v6h6M3.2 10a9 9 0 1 1 .9 6',
@@ -38,7 +43,7 @@ function make(tag, text, className) {
 }
 document.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));
 
-const key = 'rounds-handoff.demo.v1';
+const key = 'rounds-handoff.demo.v2';
 function restore() {
   try {
     const data = JSON.parse(sessionStorage.getItem(key));
@@ -96,9 +101,11 @@ function renderRoster() {
     const unsaved = HANDOFF_ENABLED && state.drafts[state.role][p.id];
     info.append(make('strong', p.name), make('span', unsaved ? 'Unsaved handoff' : p.reason, unsaved ? 'unsaved' : ''));
     button.append(make('span', p.room, 'number'), info);
-    if (HANDOFF_ENABLED && state.saved[p.id].text) {
-      button.append(icon('message'));
-      button.title = 'Has a team handoff';
+    if (REQUESTS_ENABLED) {
+      const visible = requestList(state, p.id);
+      const open = visible.filter(r => r.state !== 'Done');
+      const latest = open[0] || visible[0];
+      if (latest) button.append(open.length > 1 ? make('span', open.length + ' open', 'badge Sent') : badge(latest));
     }
     button.onclick = () => select(p);
     list.append(button);
@@ -115,6 +122,7 @@ function renderRoster() {
 function select(p) {
   if (!p) return;
   state.patient = p.id;
+  el('team').open = false;
   if (narrow.matches) el('search').value = '';
   closeList();
   render();
@@ -154,13 +162,17 @@ function render() {
   document.querySelectorAll('[data-role]').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.role === state.role)));
   el('date').textContent = dateString();
-  el('advance').replaceChildren(icon(state.day ? 'reset' : 'sun'), state.day ? 'Back to first morning' : 'Try the next morning');
+  el('advance').replaceChildren(icon(state.day ? 'reset' : 'sun'), state.day ? 'First morning' : 'Next morning');
   el('room').textContent = 'Room ' + p.room;
   el('name').textContent = p.name;
   el('details').textContent = [p.age + (p.sex === 'F' ? 'F' : 'M'), 'Hospital day ' + (p.day + state.day), p.reason].join('  ·  ');
   el('clinical').textContent = clinical();
   el('team').hidden = !HANDOFF_ENABLED;
-  document.querySelector('.legend').hidden = !HANDOFF_ENABLED;
+  el('team').open = !!draft() || el('team').open;
+  el('privatePreview').textContent = HANDOFF_ENABLED ? saved().text || 'Add a detail for the team' : '';
+  el('chartMode').setAttribute('aria-checked', String(state.chart));
+  document.querySelector('.output').hidden = !state.chart;
+  renderRequests();
   editor.value = HANDOFF_ENABLED ? draft()?.text ?? saved().text : '';
   renderRoster();
   renderTeam();
@@ -195,16 +207,15 @@ el('keep').onclick = () => {
 document.querySelectorAll('[data-role]').forEach(button => {
   button.onclick = () => {
     if (button.dataset.role === state.role) return;
-    state.role = button.dataset.role;
-    render();
-    toast('Viewing as ' + CLINICIANS[state.role]);
+    changeRole(button.dataset.role);
   };
 });
 el('advance').onclick = () => {
   state.day = 1 - state.day;
+  closeList();
   render();
   window.scrollTo(0, 0);
-  toast(state.day ? 'Next morning · Handoffs carry over' : 'First morning · Handoffs stay with the patient');
+  toast(state.day ? 'Next morning · Open requests carry over' : 'First morning · Current request status retained');
 };
 
 const modal = el('modal');
@@ -222,7 +233,8 @@ function show(title, content, buttons) {
   el('title').textContent = title;
   body.replaceChildren(...content);
   el('buttons').replaceChildren(...buttons);
-  modal.showModal();
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
 }
 
 el('edit').onclick = () => {
@@ -238,7 +250,7 @@ el('edit').onclick = () => {
     state.summaries[state.day][p.id] = input.value.trim();
     close();
     render();
-    toast('Clinical summary and note preview updated');
+    toast('Clinical summary updated');
   }, true);
   const add = action('Add sample update', () => {
     input.value = [input.value.trim(), p.update].filter(Boolean).join(' ');
@@ -251,15 +263,22 @@ el('edit').onclick = () => {
     save.disabled = !input.value.trim() || input.value.trim() === clinical();
   };
   input.oninput();
-  show('Edit pre-rounding summary', [label, make('p', 'This text appears in the chart preview. Use fictional information only.'), input, add],
+  const record = action('Dictate update', () => capture({ title: 'Dictate summary update', sample: p.update,
+    typed: () => { reopen(); input.focus(); },
+    review: text => { input.value = [input.value.trim(), text].filter(Boolean).join(' '); input.oninput(); reopen(); }
+  }), false, 'mic');
+  const controls = make('div', '', 'actions flexwrap');
+  controls.append(record, add);
+  const reopen = () => show('Edit pre-rounding summary', [label, make('p', 'Use fictional clinical details only. This summary can appear in a chart preview.'), input, controls],
     [action('Cancel', close), save]);
+  reopen();
   input.focus();
 };
 el('preview').onclick = () => {
   const { name, age, sex, room, reason, day } = current();
   const note = progressNote({
     name, age, sex, room, reason, hospitalDay: day + state.day,
-    date: dateString(), summary: clinical()
+    date: dateString(), summary: clinical(), observations: state.notes[state.day][state.patient]
   });
   const text = make('pre', note);
   const feedback = make('p', '');
@@ -279,13 +298,14 @@ el('preview').onclick = () => {
     }
   }, true, 'copy');
   show('Progress note', [
-    make('p', 'Sample chart text built from the clinical summary. Internal communication stays with the team.'), text, feedback
-  ], [action('Done', close), copy]);
+    make('p', 'Sample format using the summary and clinical dictation only. Team requests and private handoffs stay out.'), text, feedback
+  ], [action('Edit update', () => reviewNote(state.notes[state.day][state.patient] || '')), copy]);
 };
 el('reset').onclick = () => show('Reset this demo?', [
-  make('p', 'Restore all six fictional patients and discard both clinicians’ changes and drafts in this tab.')
+  make('p', 'Restore all six fictional patients and discard requests, notes and drafts in this tab.')
 ], [action('Cancel', close), action('Reset demo', () => {
   state = initialState(PATIENTS);
+  el('team').open = false;
   el('search').value = '';
   close();
   render();
@@ -294,16 +314,16 @@ el('reset').onclick = () => show('Reset this demo?', [
 el('guide').onclick = () => {
   const steps = make('ol');
   for (const [heading, text] of [
-    ['Leave a handoff. ', 'Type a fictional detail in Internal communication and save it.'],
-    ['Switch clinicians. ', 'Choose the other clinician to see what the team can read and edit. Only saved changes are shared.'],
-    ['Check the chart. ', 'Edit the summary, then select View note. The handoff stays out of the chart.'],
-    ['Try the next morning. ', 'Use the link below the patient to see a fresh summary with the same handoff.']
+    ['Ask. ', 'Select a patient. Dictate a request with a teammate’s first name, or try the example. Check the draft and send.'],
+    ['Respond. ', 'Switch to the recipient and open the request. Dictate what happened. Confirm the suggested status or choose another.'],
+    ['Follow up. ', 'Switch back to see the result. Open requests carry over to the next morning.'],
+    ['Optional documentation. ', 'Turn on Chart notes for a separate clinical dictation and copyable preview.']
   ]) {
     const li = make('li');
     li.append(make('strong', heading), text);
     steps.append(li);
   }
-  show('Try a team handoff', [steps, make('p', 'Both roles run in this tab. There is no live AI, EHR or connection to other devices. Use fictional data only.')],
+  show('Try a team request', [steps, make('p', 'All three roles share this tab. Nothing is sent to another person or an EHR. Use fictional patients only.')],
     [action('Got it', close, true)]);
 };
 
@@ -327,4 +347,3 @@ el('showList').onclick = () => {
 el('dismissList').onclick = closeList;
 modal.addEventListener('close', closeList);
 narrow.onchange = closeList;
-render();

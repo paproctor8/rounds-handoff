@@ -1,6 +1,7 @@
 'use strict';
 
-const CLINICIANS = { np: 'Maya Chen, NP', md: 'Alex Reed, MD' };
+const CLINICIANS = { np: 'Maya Chen, NP', md: 'Alex Reed, MD', pa: 'Jordan Kim, PA' };
+const REQUESTS_ENABLED = true;
 const HANDOFF_ENABLED = true;
 const LIMIT = 1000;
 
@@ -20,7 +21,16 @@ function initialState(patients, date = new Date()) {
   }
   return {
     patient: patients[0].id, role: 'np', day: 0, start: date.getTime(),
-    saved, summaries, drafts: { np: {}, md: {} }
+    saved, summaries, drafts: { np: {}, md: {}, pa: {} },
+    chart: false, notes: [{}, {}],
+    requests: [
+      { patient: 'p2', from: 'md', to: 'np', state: 'Sent', day: 0, updatedDay: 0,
+        action: 'Check with the family about a meeting this afternoon', goal: 'Let me know what time works', context: '', reply: '' },
+      { patient: 'p4', from: 'np', to: 'md', state: 'Tried', day: 0, updatedDay: 0,
+        action: 'Confirm the rehab bed with case management', goal: '', context: '', reply: 'Left a message with the coordinator. I’ll try again at lunch.' },
+      { patient: 'p5', from: 'np', to: 'pa', state: 'Done', day: 0, updatedDay: 0,
+        action: 'Check whether the family got the paperwork', goal: '', context: '', reply: 'Family confirmed receipt this morning.' }
+    ]
   };
 }
 
@@ -60,13 +70,14 @@ function saveDraft(state, now = Date.now()) {
 }
 
 // Only the clinical fields passed here can appear in the preview and clipboard.
-function progressNote({ name, room, age, sex, hospitalDay, reason, date, summary }) {
+function progressNote({ name, room, age, sex, hospitalDay, reason, date, summary, observations }) {
   return [
     'INTERNAL MEDICINE  /  PROGRESS NOTE',
     date + '  |  Hospital day ' + hospitalDay,
     name + '  |  ' + age + sex + '  |  Room ' + room,
     '', 'Reason for admission', reason,
     '', 'Interval history', summary,
+    ...(observations ? ['', 'Rounding update', observations] : []),
     '', 'Fictional demonstration only'
   ].join('\n');
 }

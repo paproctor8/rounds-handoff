@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; img-src 'self' data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; img-src 'self' data:">
   <meta name="theme-color" content="#132b49">
-  <title>Morning rounds · NovaScribe™ demo</title>
+  <title>Hospital rounds · NovaScribe™ demo</title>
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="patients.js"></script>
   <script defer src="rounds.js"></script>
+  <script defer src="voice.js"></script>
+  <script defer src="requests.js"></script>
+  <script defer src="reply.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="team.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -20,6 +24,7 @@
       <div class="brand"><img src="mark.svg" width="37" height="37" alt="">NovaScribe<sup>™</sup></div>
       <span class="tag">Demo</span><span class="notice">Fictional patients only</span>
       <span class="spacer"></span>
+      <button role="switch" aria-checked="false" id="chartMode" class="ghost">Chart notes<span class="track"></span></button>
       <button id="guide" class="ghost" aria-label="How to try it"><i data-icon="help"></i><span>How to try it</span></button>
       <button id="reset" class="ghost" aria-label="Reset demo"><i data-icon="reset"></i><span>Reset demo</span></button>
     </div>
@@ -30,7 +35,7 @@
     <p id="memory" class="warning" hidden>Tab storage is unavailable. Changes will be lost on reload.</p>
     <div class="page-title">
       <div>
-        <h1>Morning rounds</h1>
+        <h1>Hospital rounds <span class="phoneLabel">Demo</span></h1>
         <div class="subtitle"><span>Internal Medicine</span><b>·</b><span>4 West</span><b>·</b><span id="date"></span></div>
       </div>
       <div class="switcher">
@@ -38,6 +43,7 @@
         <div class="roles" role="group" aria-label="Switch clinician">
           <button data-role="np"><span class="avatar">MC</span><span>Maya Chen, NP</span></button>
           <button data-role="md"><span class="avatar">AR</span><span>Alex Reed, MD</span></button>
+          <button data-role="pa"><span class="avatar">JK</span><span>Jordan Kim, PA</span></button>
         </div>
       </div>
     </div>
@@ -49,7 +55,7 @@
         </div>
         <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Find a patient or room" aria-label="Find a patient or room" autocomplete="off"></label>
         <div id="roster"></div>
-        <div class="legend"><i data-icon="message"></i>Has a team handoff</div>
+        <div class="legend"><span id="openCount"></span><button class="link" id="advance"></button></div>
       </aside>
       <section class="card chart" aria-label="Selected patient">
         <div class="identity">
@@ -65,6 +71,20 @@
           </div>
         </div>
 
+        <section class="panel requests" aria-label="Team requests">
+          <div class="row sectionTitle">
+            <h3><i data-icon="send"></i>Team requests</h3>
+            <div class="actions">
+              <button id="more" class="secondary" hidden><i data-icon="mic"></i>Dictate request</button>
+              <button id="typeNew" class="link"><i data-icon="edit"></i>Type request</button>
+            </div>
+          </div>
+          <div id="askBox">
+            <button class="primary mic" id="dictateNew"><i data-icon="mic"></i>Dictate request</button>
+            <div id="tryBox"><p id="tryText"></p><button class="link" id="exampleNew">Use example</button></div>
+          </div>
+          <div id="thread"></div>
+        </section>
         <section class="summary panel">
           <div class="row">
             <h3><i data-icon="clipboard"></i>Pre-rounding summary</h3>
@@ -73,9 +93,11 @@
           <p id="clinical"></p>
         </section>
 
-        <section id="team" class="panel">
+        <details id="team" class="panel">
+          <summary><i data-icon="message"></i><strong>Internal communication</strong> <span class="private">Team only</span><i data-icon="down"></i></summary>
+          <div class="privateBody">
           <div class="row">
-            <label for="handoff"><i data-icon="message"></i><span><strong>Internal communication</strong><span class="caveat">: not used to write the note</span></span></label>
+            <label for="handoff">Internal communication: not used to write the note</label>
           </div>
           <textarea id="handoff" rows="3" placeholder="Type a handoff for the team…" autocomplete="off" spellcheck="false" aria-describedby="validation"></textarea>
           <p id="validation" class="error" role="alert" hidden></p>
@@ -94,20 +116,25 @@
               <button id="save" class="primary"><i data-icon="check"></i>Save</button>
             </div>
           </div>
-        </section>
+          </div>
+        </details>
+        <button id="privatePreview" aria-label="Edit internal communication"></button>
 
-        <section class="panel output row">
+        <section class="panel output row" hidden>
           <div>
             <h3><i data-icon="file"></i>Progress note</h3>
-            <p>Preview the text for the chart.</p>
+            <p>Uses clinical information only.</p>
           </div>
-          <button class="secondary" id="preview">View note <i data-icon="right"></i></button>
+          <div class="actions">
+            <button class="link" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
+            <button class="secondary" id="preview">View note <i data-icon="right"></i></button>
+          </div>
         </section>
       </section>
     </div>
     <footer>
-      <div><i data-icon="shield"></i><span>Use fictional data only. Changes stay in this tab.</span></div>
-      <button id="advance" class="link"></button>
+      <div><i data-icon="shield"></i><span>Fictional patients only. This demo runs in one tab.</span></div>
+      <button id="info" class="link">How on-device AI works</button>
     </footer>
   </main>
 

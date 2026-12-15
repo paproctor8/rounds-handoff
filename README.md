@@ -1,23 +1,26 @@
-# Morning rounds
+# Hospital rounds
 
-[Open the NovaScribe™ handoff demo](https://paproctor8.github.io/rounds-handoff/)
+[Open the interactive demo](https://paproctor8.github.io/rounds-handoff/)
 
-Six fictional internal medicine patients share a rounding list. Use fictional information only. This demonstration has no clinical connection, sign-in, AI service or cross-device sync.
+Practice a hospital handoff with six fictional inpatients. All three clinician roles run in one tab. This public demonstration does not connect to real accounts, other devices, an EHR or the production AI service. Use only fictional information. Do not use this for care or urgent requests.
 
-## Try the workflow
+## A one-minute walkthrough
 
-1. Open room 401 as Maya Chen, NP. Add a sentence to **Internal communication** and select **Save**.
-2. Choose Alex Reed, MD. The saved handoff appears under the summary with its author and time.
-3. Use **Edit summary** and **Add sample update**, then save. Open **View note** and copy the text. Only the clinical summary and patient details enter the sample chart text.
-4. Select **Try the next morning**. The daily summary changes and the handoff stays with the patient.
-5. Clear the field and save to remove the handoff, or use **Reset demo** to restore all six cases.
+1. As Maya Chen, NP, open room 401. Tap **Dictate request**, allow the microphone and wait for **Listening**. Say "Alex, please call her daughter after rounds and let me know when you reach her."
+2. Select **Stop & review**. Check the recipient and wording. **Send request** creates a simulated request in this tab. If the microphone is unavailable, use **Type request** or **Use example**.
+3. Select **View as Alex** and **Open request**. The status changes from **Sent** to **Seen**.
+4. Tap **Dictate reply**. Say "I left a voicemail. I'll try again after lunch." Review the proposed **Tried** status and send the update.
+5. Switch back to Maya. Choose **Next morning** in the patient list to see unfinished work carry over. As Alex, dictate "I spoke with her daughter and answered her questions." Confirm **Done**.
+6. Optionally turn on **Chart notes**. Dictate a separate clinical update and preview or copy the example note. The chart uses only the patient header, clinical summary and clinical update. It cannot read requests, replies or the team's typed internal communication.
 
-For an edit conflict, leave one clinician's changes unsaved. Switch to the other clinician, edit the same patient's handoff and save. Switch back to compare both versions. **Use the saved text** takes the newer version. **Keep my text** retains the draft for an explicit save.
+## What runs locally
 
-## Local use and checks
+- Speech recognition loads about 66 MB of [bundled assets](voice/NOTICE.md) on first use. Wait for the recording indicator. Use a current browser with microphone permission over HTTPS or localhost. Clips stop after 90 seconds. Short English dictations work best.
+- The local request classifier compares spoken clauses with fictional examples to separate the main request, context and follow-up. An editable recipient picker matches names from this roster. Speak one request for one person at a time.
+- A small English reply classifier and checks against the requested outcome propose a status. For example, leaving a voicemail can fulfill a request to leave a message, while a request to reach someone stays open. The speaker confirms. Speech and intent recognition can make mistakes.
+- The chart preview uses a fixed sample layout. The production hospital note writer and its physician-specific formatting settings are separate.
+- Audio is processed in memory. Confirmed work and typed handoff drafts use this tab's session storage with an in-memory fallback. No audio files are saved or uploaded. Reset restores all examples. Switching roles demonstrates who sees a request and does not provide real access control.
 
-Open `index.html` or serve this directory on localhost. No installation or build is required. Run `node --test rounds.test.cjs` for the state and chart tests.
+## Development
 
-Data stays in this browser tab's session storage, with an in-memory fallback if unavailable. Reset clears the demo edits. Copying a note writes only its preview to the device clipboard. The site makes no application requests after loading its static files.
-
-Set `HANDOFF_ENABLED` in `rounds.js` to false to hide the handoff field and its list indicators.
+Serve the directory over localhost, for example with `python3 -m http.server 8000 --bind 127.0.0.1`. No build or API key is needed. Run `node --test *.test.cjs` for the request, reply, handoff and chart tests. The request and typed handoff panels have independent switches in `rounds.js`.
