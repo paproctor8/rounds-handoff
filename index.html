@@ -9,14 +9,14 @@
   <meta name="theme-color" content="#132b49">
   <title>Hospital rounds · NovaScribe™ demo</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="patients.js"></script>
-  <script defer src="rounds.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="patients.js?v=3"></script>
+  <script defer src="rounds.js?v=3"></script>
   <script defer src="voice.js"></script>
-  <script defer src="requests.js"></script>
+  <script defer src="requests.js?v=3"></script>
   <script defer src="reply.js"></script>
-  <script defer src="app.js"></script>
-  <script defer src="team.js"></script>
+  <script defer src="app.js?v=3"></script>
+  <script defer src="team.js?v=3"></script>
 </head>
 <body>
   <header class="masthead">
@@ -39,12 +39,9 @@
         <div class="subtitle"><span>Internal Medicine</span><b>·</b><span>4 West</span><b>·</b><span id="date"></span></div>
       </div>
       <div class="switcher">
-        <span class="eyebrow">Viewing as</span>
-        <div class="roles" role="group" aria-label="Switch clinician">
-          <button data-role="np"><span class="avatar">MC</span><span>Maya Chen, NP</span></button>
-          <button data-role="md"><span class="avatar">AR</span><span>Alex Reed, MD</span></button>
-          <button data-role="pa"><span class="avatar">JK</span><span>Jordan Kim, PA</span></button>
-        </div>
+        <button id="allRequests" class="secondary"><i data-icon="list"></i>All requests<span id="requestCount"></span></button>
+        <label class="eyebrow" for="person">Demo user</label>
+        <select id="person" aria-label="Demo user"></select>
       </div>
     </div>
     <div class="workspace">
@@ -52,6 +49,10 @@
         <div class="rosterHead">
           <h2 id="listHeading">Patient list <span id="count"></span></h2>
           <button id="dismissList" aria-label="Close patient list" class="small"><i data-icon="close"></i></button>
+        </div>
+        <div id="visitTotals">
+          <div id="visitCount" aria-live="polite"></div>
+          <progress id="visitProgress" aria-labelledby="visitCount"></progress>
         </div>
         <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Find a patient or room" aria-label="Find a patient or room" autocomplete="off"></label>
         <div id="roster"></div>
@@ -63,6 +64,11 @@
             <div class="room"><i data-icon="bed"></i><span id="room"></span></div>
             <h2 id="name"></h2>
             <div class="details" id="details"></div>
+            <div id="visit">
+              <button class="secondary" id="markSeen"><i data-icon="check"></i>Mark seen today</button>
+              <span id="seenBy" role="status" hidden></span>
+              <button class="link" id="undoSeen" aria-label="Undo seen today" hidden>Undo</button>
+            </div>
           </div>
           <div class="arrows">
             <button id="showList" class="small" aria-controls="list" aria-label="Patient list"><i data-icon="list"></i>Patients</button>
@@ -73,31 +79,24 @@
 
         <section class="panel requests" aria-label="Team requests">
           <div class="row sectionTitle">
-            <h3><i data-icon="send"></i>Team requests</h3>
+            <h3><i data-icon="list"></i>Team requests</h3>
             <div class="actions">
               <button id="more" class="secondary" hidden><i data-icon="mic"></i>Dictate request</button>
               <button id="typeNew" class="link"><i data-icon="edit"></i>Type request</button>
             </div>
           </div>
+          <p class="teamHint">Everyone on this list can see and update each request.</p>
           <div id="askBox">
             <button class="primary mic" id="dictateNew"><i data-icon="mic"></i>Dictate request</button>
             <div id="tryBox"><p id="tryText"></p><button class="link" id="exampleNew">Use example</button></div>
           </div>
           <div id="thread"></div>
         </section>
-        <section class="summary panel">
-          <div class="row">
-            <h3><i data-icon="clipboard"></i>Pre-rounding summary</h3>
-            <button id="edit" class="link"><i data-icon="edit"></i>Edit<span class="long"> summary</span></button>
-          </div>
-          <p id="clinical"></p>
-        </section>
-
         <details id="team" class="panel">
-          <summary><i data-icon="message"></i><strong>Internal communication</strong> <span class="private">Team only</span><i data-icon="down"></i></summary>
+          <summary><i data-icon="message"></i><strong>Team handoff</strong> <span class="private">For reference</span><i data-icon="down"></i></summary>
           <div class="privateBody">
           <div class="row">
-            <label for="handoff">Internal communication: not used to write the note</label>
+            <label for="handoff">Shared details the team should know. Keep requests in the list above.</label>
           </div>
           <textarea id="handoff" rows="3" placeholder="Type a handoff for the team…" autocomplete="off" spellcheck="false" aria-describedby="validation"></textarea>
           <p id="validation" class="error" role="alert" hidden></p>
@@ -118,16 +117,23 @@
           </div>
           </div>
         </details>
-        <button id="privatePreview" aria-label="Edit internal communication"></button>
+        <button id="privatePreview" aria-label="Edit team handoff"></button>
 
-        <section class="panel output row" hidden>
-          <div>
+        <section class="panel output" hidden>
+          <div class="row">
             <h3><i data-icon="file"></i>Progress note</h3>
-            <p>Uses clinical information only.</p>
+            <div class="actions">
+              <button class="link" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
+              <button class="secondary" id="preview">View note <i data-icon="right"></i></button>
+            </div>
           </div>
-          <div class="actions">
-            <button class="link" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
-            <button class="secondary" id="preview">View note <i data-icon="right"></i></button>
+          <div class="summary">
+            <div class="row">
+              <h4>Clinical summary</h4>
+              <button id="edit" class="link"><i data-icon="edit"></i>Edit<span class="long"> summary</span></button>
+            </div>
+            <p id="clinical"></p>
+            <small>Appears in the note’s Interval history. Team requests and handoffs stay out of the note.</small>
           </div>
         </section>
       </section>

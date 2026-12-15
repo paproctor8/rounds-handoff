@@ -38,7 +38,7 @@ button:focus-visible, textarea:focus, .search:focus-within, input:focus-visible 
 svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none; }
 .width { width: min(1180px, 92%); margin-inline: auto; }
 .masthead { background: #132b49; color: white; }
-.bar, .brand, .page-title, .switcher, .row, .actions, .roles, .rosterHead, .arrows, footer, footer div,
+.bar, .brand, .page-title, .switcher, .row, .actions, .rosterHead, .arrows, footer, footer div,
 h3, .room, .search, .legend, .status, .subtitle, #team label { display: flex; align-items: center; }
 .bar { min-height: 70px; gap: 16px; }
 .brand { font-size: 23px; font-weight: 680; letter-spacing: -.85px; }
@@ -66,14 +66,18 @@ h1 { font-size: 32px; letter-spacing: -1px; line-height: 1.18; }
 .subtitle, .details { margin-top: 7px; color: var(--muted); font-size: 15px; line-height: 1.45; }
 .subtitle { gap: 10px; }
 .subtitle b { color: #7890a9; }
-.switcher { gap: 14px; }
+.switcher { gap: 12px; }
+#allRequests { gap: 8px; min-height: 41px; }
+#requestCount { border-radius: 6px; background: #e7effc; padding: 2px 6px; font-size: 13px; }
+#person { width: auto; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; color: #375472; min-height: 41px; margin: 0; }
+label.eyebrow { margin-left: 12px; }
+.overview { display: grid; gap: 10px; }
+.overview button { text-align: left; padding: 13px; gap: 10px; }
+.overview button > span:first-child { flex: 1; color: var(--ink); line-height: 1.45; font-size: 15px; }
+.overview strong, .overview small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.overview strong { color: var(--blue); margin-bottom: 4px; }
+.overview small { margin-top: 4px; }
 .eyebrow { color: var(--muted); font-size: 14px; }
-.roles { gap: 5px; border-radius: 14px; background: #e6ecf5; padding: 4px; border: 1px solid #dce4ee; }
-.roles button { padding: 6px 15px 6px 9px; gap: 9px; color: var(--muted); }
-.avatar { font-size: 11px; background: #dae2ed; color: #4f6684; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
-.roles button[aria-pressed=true] { background: white; color: var(--blue); box-shadow: 0 1px 5px #25395824; }
-.roles button[aria-pressed=true] .avatar { background: #2765c4; color: white; }
-.roles button[aria-pressed=false]:hover { background: #ffffff94; }
 .workspace { display: grid; grid-template-columns: minmax(275px, 26%) 1fr; gap: 24px; align-items: start; }
 .card { background: #fff; border-radius: 18px; border: 1px solid var(--line); box-shadow: 0 3px 9px #29476c06, 0 1px 3px #29476c05; overflow: hidden; }
 .rosterHead { justify-content: space-between; padding: 22px 21px 16px; }
@@ -102,7 +106,20 @@ h2 { letter-spacing: -.45px; font-size: 20px; }
 .patient[aria-current=true] .number { background: #326ccc; color: white; }
 .patient strong { display: block; margin-bottom: 5px; font-size: 15px; font-weight: 620; color: var(--ink); }
 .patient[aria-current=true] strong { color: #174f9d; }
-.patient svg { margin-left: auto; color: #7261c6; width: 17px; }
+.patient .visitLabel { margin-top: 4px; display: flex; gap: 4px; font-size: 12px; align-items: center; }
+.visitLabel svg, .patient .badge svg { width: 14px; height: 14px; }
+.visitLabel.seen { color: #137062; font-weight: 600; }
+.visitLabel:not(.seen)::before { content: ""; border: 1.5px solid #a4b3c5; border-radius: 50%; width: 10px; height: 10px; }
+#visitTotals { display: flex; align-items: center; gap: 12px; margin: -4px 20px 15px; font-size: 13px; color: #28655f; font-weight: 600; }
+#visitProgress { flex: 1; min-width: 0; height: 6px; border: none; border-radius: 10px; overflow: hidden; background: #e5efef; appearance: none; }
+#visitProgress::-webkit-progress-bar { background: #e5efef; }
+#visitProgress::-webkit-progress-value { background: #229480; border-radius: 10px; }
+#visitProgress::-moz-progress-bar { background: #229480; border-radius: 10px; }
+#visit { margin-top: 13px; display: flex; gap: 6px; align-items: center; }
+#visit #markSeen { border-color: #a8ccc7; color: #126b60; }
+#markSeen:hover { background: #f2fffa; }
+#seenBy { text-wrap: balance; display: inline-flex; align-items: center; color: #0a695b; font-size: 14px; font-weight: 600; padding: 8px 9px; gap: 6px; line-height: 1.35; background: #e0f5ef; border: 1px solid #bcdfd7; border-radius: 9px; }
+#undoSeen { padding: 0 8px; background: #eff6ffe0; flex-shrink: 0; }
 .legend { padding: 17px 21px; gap: 9px; font-size: 13px; color: var(--muted); }
 .legend svg { color: #7261c6; width: 16px; }
 #roster > p { padding: 22px 20px 0; font-size: 15px; }
@@ -127,7 +144,6 @@ h2 { letter-spacing: -.45px; font-size: 20px; }
 .small:hover:enabled { background: #f1f6ff; border-color: #9ebee5; }
 #showList, #dismissList { display: none; }
 .panel { margin: 0 28px; }
-.summary { padding: 18px 0 24px; }
 .row { justify-content: space-between; gap: 12px; }
 h3, #team label { font-size: 18px; gap: 10px; line-height: 1.35; font-weight: 650; letter-spacing: -.3px; }
 h3 svg, #team label svg { width: 21px; height: 21px; color: var(--blue); }
@@ -136,7 +152,6 @@ h3 svg, #team label svg { width: 21px; height: 21px; color: var(--blue); }
 .link svg { width: 16px; }
 .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 #edit .long { margin-left: -3px; }
-#team { border: 1px solid #d9d3f4; background: #f6f4ff; padding: 19px 20px 16px; border-radius: 14px; }
 #team label { color: #41338b; }
 #team label svg { color: var(--violet); }
 .caveat { font-weight: 450; letter-spacing: 0; color: #61558f; font-size: 15px; }
@@ -165,7 +180,6 @@ textarea:focus { outline-color: #7e67dc4d; border-color: #8672df; }
 .secondary:hover:enabled { background: #f1f6ff; }
 .output { padding: 26px 0; }
 .output svg { color: var(--blue); }
-.output p { margin: 5px 0 0 31px; color: var(--muted); font-size: 14px; }
 footer { padding: 15px 0 24px; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 13px; }
 footer div { gap: 7px; }
 footer svg { width: 16px; }
@@ -197,7 +211,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
   .panel { margin-inline: 20px; }
   .identity { padding-inline: 20px; background-size: 49% auto; }
   .details { max-width: min(275px, 51vw - 135px); }
-  #team { padding: 16px; }
   .saveRow { flex-wrap: wrap; }
   .saveRow .actions { margin-left: auto; }
   .eyebrow { display: none; }
@@ -219,8 +232,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
   .listModal > :not(#list) { display: none; }
   .patient { padding: 14px 20px; }
   .search input { font-size: 16px; }
-  .roles button { flex: 1; padding: 6px 8px; }
-  .switcher, .roles { width: 100%; }
+  .switcher { width: 100%; justify-content: space-between; gap: 6px; }
   .arrows { position: absolute; top: 13px; right: 14px; }
   .identity { padding-top: 20px; background-size: 50% auto; }
   .details { max-width: 52vw; }
@@ -232,19 +244,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
   .ghost { min-width: 34px; padding: 0; }
   .ghost span, .long { display: none; }
   .ghost svg { width: 20px; height: 20px; }
-  .roles { gap: 2px; }
-  .roles button { padding: 4px; font-size: 13px; gap: 6px; }
-  .avatar { width: 24px; height: 24px; font-size: 10px; }
   .card { border-radius: 14px; }
   .panel { margin-inline: 15px; }
   .identity { padding: 21px 16px 16px; background-size: 46% auto; background-position: right -22px bottom; }
   .details { font-size: 14px; max-width: 58vw; }
-  .summary { padding: 10px 0 15px; }
   .summary .row { gap: 4px; }
   #clinical { font-size: 15px; line-height: 1.48; margin-top: 2px; }
   h3, #team label { font-size: 16px; gap: 7px; }
   h3 svg, #team label svg { width: 18px; height: 18px; }
-  #team { padding: 14px 12px 12px; }
   #team label { align-items: flex-start; }
   .caveat { font-size: 14px; }
   #team label span { text-wrap: pretty; }
@@ -255,7 +262,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
   .primary { padding-inline: 13px; }
   .secondary { padding-inline: 11px; }
   .output { padding: 17px 0; }
-  .output p { margin-left: 0; font-size: 13px; }
   .output button { flex: none; }
   footer { padding-top: 8px; font-size: 12px; }
   dialog { padding: 19px; }
@@ -264,10 +270,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
 @media (max-width: 380px) {
   .identity { background-image: none; }
   .details { max-width: none; }
-  .avatar { display: none; }
   .subtitle { font-size: 13px; gap: 6px; }
   .arrows { gap: 3px; right: 10px; }
-  .summary h3 { font-size: 15px; }
+  #visit #undoSeen { font-size: 13px; }
   #edit svg { display: none; }
   .saveRow .status { flex-basis: 100%; }
   .tag { padding: 3px; }
@@ -280,17 +285,18 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
 .track::before { content: ""; background: white; width: 13px; height: 13px; border-radius: 50%; }
 [aria-checked=true] .track { justify-content: flex-end; background: #128576; }
 .workspace { grid-template-columns: minmax(286px, 27%) 1fr; }
-.patient { gap: 10px; padding: 15px 17px; }
-.patient .badge { margin-left: auto; }
+.patient { gap: 9px; padding: 11px 15px; }
+.patient .badge { margin-left: auto; padding-inline: 6px; }
+.patient .badge::before { display: none; }
 .badge { border-radius: 6px; padding: 4px 8px; display: inline-flex; gap: 5px; align-items: center; font-weight: 600; font-size: 12px; white-space: nowrap; line-height: 1.25; }
 .badge::before { content: ""; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
-.Sent { color: #1a5fbc; background: #e1eeff; }
-.Seen { color: #6541ae; background: #ebe6ff; }
+.Open { color: #1a5fbc; background: #e1eeff; }
 .Tried { color: #945100; background: #ffefcf; }
 .Done { color: #0d735a; background: #ddf6ee; }
-.legend { padding: 10px 19px; justify-content: space-between; }
+.legend { padding: 10px 16px; justify-content: space-between; flex-wrap: wrap; }
 .chart { padding-bottom: 23px; }
-.requests { padding: 16px 0 20px; border-bottom: 1px solid var(--line); }
+.requests { padding: 16px 0 20px; }
+.teamHint { margin: 2px 0 14px; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .requests h3 svg { color: #4c44b9; }
 #askBox { margin-top: 9px; background: linear-gradient(110deg,#f1f0ff, #f3f6ff); border: 1px solid #d7d7fa; padding: 20px; border-radius: 14px; display: flex; align-items: center; gap: 23px; }
 .phoneLabel { display: none; }
@@ -305,11 +311,13 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fc; paddi
 .requestMeta .age { font-size: 13px; margin-left: auto; }
 .request h4 { margin: 11px 0 6px; font-size: 17px; line-height: 1.4; }
 .request p { font-size: 15px; color: #425877; margin: 4px 0; line-height: 1.4; }
-.request button { margin: 8px 15px 6px 0; }
-.request button.link:last-child { color: #5542ad; }
+.request { scroll-margin: 20px; }
+.request:focus { outline: 2px solid #8da5e4; outline-offset: 2px; }
+.request .actions { margin: 14px 0 8px; gap: 14px; }
+.request .secondary { margin-left: auto; color: var(--mint); }
+.request .source { margin: 13px 0; }
+.request .source p { font-size: 14px; }
 blockquote { margin: 11px 0 5px; background: #edf3fb; padding: 10px 12px; color: #314d72; font-size: 15px; line-height: 1.45; border-left: 3px solid #9ab8dc; border-radius: 3px 8px 8px 3px; }
-.summary { padding-block: 16px 20px; }
-#team { padding: 0; border: 0; background: none; border-radius: 0; border-top: 1px solid var(--line); }
 #team summary { display: flex; align-items: center; cursor: pointer; padding: 20px 0 7px; font-size: 17px; gap: 9px; letter-spacing: -.2px; }
 #team summary::-webkit-details-marker { display: none; }
 #team summary svg { color: var(--mint); }
@@ -320,7 +328,12 @@ blockquote { margin: 11px 0 5px; background: #edf3fb; padding: 10px 12px; color:
 #team[open] + #privatePreview, #team[hidden] + #privatePreview { display: none; }
 .privateBody { padding-top: 8px; }
 #team label { color: var(--muted); font-weight: 500; font-size: 14px; }
-.output { border-top: 1px solid var(--line); margin-top: 20px; padding: 20px 0 0; flex-wrap: wrap; }
+.output { border-top: 1px solid var(--line); margin-top: 20px; padding: 20px 0 0; }
+.output > .row { flex-wrap: wrap; }
+.summary { background: #f5f8fc; border-radius: 12px; margin-top: 14px; padding: 10px 16px 16px; }
+.summary h4 { margin: 0; font-size: 16px; }
+.summary small { display: block; margin-top: 10px; color: var(--muted); line-height: 1.5; }
+#team { padding: 0; border: 0; background: none; border-radius: 0; border-top: 1px solid var(--line); }
 #modalBody { overflow-wrap: anywhere; }
 #modalBody > p + p { margin-top: 12px; }
 .patientTag { font-size: 14px; font-weight: 600; color: var(--blue); margin: -8px 0 13px; }
@@ -332,10 +345,7 @@ select { font: inherit; }
 .source { margin: 6px 0; }
 .source summary { font-size: 14px; color: var(--blue); cursor: pointer; }
 .source p { margin-top: 10px; }
-#modalBody .say, .incoming { margin: 14px 0 0; padding: 14px; background: #f1f5fb; border-radius: 11px; }
-.incoming { margin: 12px 0 18px; }
-.incoming strong { display: block; margin-bottom: 6px; }
-.quick { padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; margin-top: 12px; }
+#modalBody .say { margin: 14px 0 0; padding: 14px; background: #f1f5fb; border-radius: 11px; }
 .flexwrap, .modalActions { flex-wrap: wrap; }
 .choices { display: flex; gap: 12px; }
 .choices button { flex: 1; color: var(--muted); }
@@ -351,25 +361,24 @@ select { font: inherit; }
 @keyframes listen { 50% { box-shadow: 0 0 0 7px #9367c523; } }
 @media (prefers-reduced-motion: reduce) { .recordBox.recording svg, .recordBox.processing svg { animation: none; } }
 @media (max-width: 1050px) {
-  .roles button { padding: 5px; }
   .notice { display: none; }
   #privatePreview { margin-inline: 20px; }
   #askBox { flex-wrap: wrap; gap: 12px; padding: 14px; }
   .workspace { grid-template-columns: 265px 1fr; }
   .patient { padding-inline: 11px; gap: 7px; }
-  .roles .avatar { display: none; }
 }
 @media (max-width: 790px) {
   .legend { padding: 10px 18px; }
-  .patient { gap: 12px; padding: 14px; }
-  .roles .avatar { display: grid; }
+  .patient { gap: 12px; padding: 11px 14px; }
+  .identity > div:first-child { width: 100%; }
+  #seenBy { font-size: 13px; padding: 7px; }
+  #visit:has(#seenBy:not([hidden])) { gap: 4px; }
+  #visit:has(#seenBy:not([hidden])) #undoSeen { margin-left: 0; background: white; }
+  .identity:has(#seenBy:not([hidden])) { background-image: none; }
+  #visitProgress { max-width: 165px; }
   #chartMode { padding-inline: 4px; }
-  .summary { padding-block: 12px 15px; }
 }
 @media (max-width: 575px) {
-  .roles .avatar { display: none; }
-  .roles button { font-size: 13px; line-height: 1.3; padding-inline: 3px; }
-  .roles { align-items: stretch; }
   .tag { display: none; }
   .phoneLabel { display: inline-block; font-size: 11px; color: #186258; letter-spacing: .06em; background: #d9eee9; padding: 4px 6px; text-transform: uppercase; border-radius: 5px; vertical-align: middle; }
   .sectionTitle:has(#more:not([hidden])) { align-items: flex-start; flex-direction: column; gap: 7px; }
@@ -387,7 +396,13 @@ select { font: inherit; }
   .private { font-size: 11px; }
   .requests { padding: 8px 0 15px; }
   .mic { width: 100%; min-height: 46px; }
-  .request { padding: 12px 12px 4px; }
+  .request { padding: 12px 12px 6px; }
+  .request .primary { width: 100%; }
+  .request .actions { gap: 9px; }
+  .teamHint { font-size: 13px; margin: 3px 0 11px; }
+  .output > .row { gap: 5px; }
+  .summary { padding: 8px 12px 12px; }
+  .summary h4 { font-size: 15px; }
   #askBox { gap: 11px; padding: 12px; }
   #tryBox { font-size: 14px; }
   #tryBox button { min-height: 31px; margin-top: 2px; }
@@ -400,4 +415,11 @@ select { font: inherit; }
   #typeNew svg { display: none; }
   .private { display: none; }
   .recordBox { padding: 13px; gap: 8px; }
+  #allRequests, #person { padding: 6px 8px; gap: 5px; font-size: 13px; }
+  #allRequests svg { display: none; }
+  .request .actions { gap: 6px; }
+  .request .secondary { padding-inline: 7px; }
+  .request .secondary svg { display: none; }
+  .overview button { gap: 7px; padding: 10px; }
+  .overview button svg { display: none; }
 }

@@ -1,6 +1,7 @@
 'use strict';
 
-const CLINICIANS = { np: 'Maya Chen, NP', md: 'Alex Reed, MD', pa: 'Jordan Kim, PA' };
+const CLINICIANS = { np: 'Maya Chen, NP', md: 'Alex Reed, NP', pa: 'Jordan Kim, NP' };
+const VISITS_ENABLED = true;
 const REQUESTS_ENABLED = true;
 const HANDOFF_ENABLED = true;
 const LIMIT = 1000;
@@ -8,6 +9,7 @@ const LIMIT = 1000;
 function initialState(patients, date = new Date()) {
   const saved = {};
   const summaries = [{}, {}];
+  const seen = [{}, {}];
   for (const patient of patients) {
     const time = new Date(date);
     time.setHours(6, 32 + Number(patient.room) % 30, 0, 0);
@@ -18,20 +20,43 @@ function initialState(patients, date = new Date()) {
     };
     summaries[0][patient.id] = patient.summary;
     summaries[1][patient.id] = patient.tomorrow;
+    if (patient.seenBy) {
+      const morning = new Date(date);
+      morning.setHours(8, 15, 0, 0);
+      seen[0][patient.id] = { author: patient.seenBy, time: Math.min(date.getTime(), morning.getTime()) };
+    }
   }
   return {
     patient: patients[0].id, role: 'np', day: 0, start: date.getTime(),
-    saved, summaries, drafts: { np: {}, md: {}, pa: {} },
+    saved, summaries, seen, drafts: { np: {}, md: {}, pa: {} },
     chart: false, notes: [{}, {}],
     requests: [
-      { patient: 'p2', from: 'md', to: 'np', state: 'Sent', day: 0, updatedDay: 0,
-        action: 'Check with the family about a meeting this afternoon', goal: 'Let me know what time works', context: '', reply: '' },
-      { patient: 'p4', from: 'np', to: 'md', state: 'Tried', day: 0, updatedDay: 0,
+      { patient: 'p2', from: 'md', history: [], state: 'Open', day: 0, updatedDay: 0,
+        action: 'Check with the family about a meeting this afternoon', goal: 'Let the team know what time works', context: '', reply: '' },
+      { patient: 'p4', from: 'np', history: [], updatedBy: 'md', state: 'Tried', day: 0, updatedDay: 0,
         action: 'Confirm the rehab bed with case management', goal: '', context: '', reply: 'Left a message with the coordinator. I’ll try again at lunch.' },
-      { patient: 'p5', from: 'np', to: 'pa', state: 'Done', day: 0, updatedDay: 0,
+      { patient: 'p5', from: 'np', history: [], updatedBy: 'pa', state: 'Done', day: 0, updatedDay: 0,
         action: 'Check whether the family got the paperwork', goal: '', context: '', reply: 'Family confirmed receipt this morning.' }
     ]
   };
+}
+
+// A visit is an explicit checkoff for one patient on one simulated rounding day.
+function markSeen(state, now = new Date()) {
+  const visits = state.seen[state.day];
+  if (!VISITS_ENABLED || visits[state.patient] || !Object.hasOwn(CLINICIANS, state.role)) return false;
+  const time = new Date(state.start);
+  time.setDate(time.getDate() + state.day);
+  time.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), 0);
+  visits[state.patient] = { author: state.role, time: time.getTime() };
+  return true;
+}
+
+function undoSeen(state) {
+  const visits = state.seen[state.day];
+  if (!VISITS_ENABLED || visits[state.patient]?.author !== state.role) return false;
+  delete visits[state.patient];
+  return true;
 }
 
 function normalizeText(text) {
@@ -83,5 +108,5 @@ function progressNote({ name, room, age, sex, hospitalDay, reason, date, summary
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { initialState, normalizeText, validationError, editDraft, saveDraft, progressNote };
+  module.exports = { initialState, markSeen, undoSeen, normalizeText, validationError, editDraft, saveDraft, progressNote };
 }

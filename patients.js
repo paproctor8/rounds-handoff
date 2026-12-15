@@ -25,7 +25,7 @@ const PATIENTS = [
     team: ''
   },
   {
-    id: 'p4', room: '410', name: 'Arthur Cole', age: 81, sex: 'M', day: 5,
+    id: 'p4', room: '410', seenBy: 'md', name: 'Arthur Cole', age: 81, sex: 'M', day: 5,
     reason: 'Recurrent falls',
     summary: 'No falls overnight. Stood at the bedside with assistance this morning.',
     update: 'Walked 40 feet with a walker during physical therapy.',

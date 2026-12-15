@@ -16,7 +16,7 @@ const requestExamples = {
     'Could you give his son a call', 'I need you to confirm what time they can come'
   ],
   outcome: [
-    'Let me know when you reach her', 'Tell me when you are finished',
+    'Let us know when you reach her', 'Let the team know when you reach her', 'Let me know when you reach her', 'Tell me when you are finished',
     'Report back once he has the form', 'Send me an update when you hear back',
     'Let me know what time they will arrive', 'Confirm back once you have spoken to her',
     'I need to know she got the message', 'Message me once it is confirmed',
@@ -60,81 +60,67 @@ function scoreClause(text) {
   return score;
 }
 
-const addressed = [
-  ['md', /^(?:(?:doctor|dr\.?)\s+)?(?:alex(?:\s+re[ei]d)?|re[ei]d)\b/i],
-  ['np', /^(?:(?:nurse|doctor|dr\.?)\s+)?(?:ma[yi]a(?:\s+chen)?|chen)\b/i],
-  ['pa', /^(?:jordan(?:\s+kim)?|kim)\b/i]
-];
-function draftRequest(raw, sender) {
-  const text = raw.trim().replace(/\s+/g, ' ')
-    .replace(/^(?:(?:hey|hi|okay|um|uh)[, ]+)*(?:(?:can you |could you )?(?:please )?(?:ask|tell|have|remind)|i (?:want|need)) ((?:(?:dr\.?|doctor) )?(?:alex|ma[yi]a|jordan|re[ei]d|chen|kim)) (?:to )?/i, '$1, ');
-  const recipients = new Set();
+function draftRequest(raw) {
+  const text = raw.trim().replace(/\s+/g, ' ');
   const clauses = [];
-  // Split addressed sentences and explicit completion conditions, even without
-  // punctuation. Keep pronouns, negatives and relative time exactly as heard.
+  // Keep the request and its completion condition in the speaker's own words.
   const parts = text.replace(/\bDr\.\s+/gi, 'Dr ')
-    .split(/(?<=[.!?])\s+|[,;]?\s+(?:and\s+)?(?=(?:alex|ma[yi]a|jordan)\b(?:[,.]| (?:please|can you|could you|would you|will you|and)\b)|(?:please )?(?:let me know|tell me when|report back|message me when|get back to me|send me an update)\b)/i);
-  let awaitingAction = false;
+    .split(/(?<=[.!?])\s+|[,;]?\s+(?:and\s+)?(?=(?:please )?(?:let (?:me|us|the team) know|tell me when|report back|message me when|get back to me|send me an update)\b)/i);
   for (let part of parts) {
-    part = part.replace(/^(?:(?:hi|hey|um|uh|okay|so|well|actually|thanks|thank you)[, ]+|(?:this is (?:a )?(?:request|message) |send (?:a )?(?:request|message) )?(?:to|for) )+/i, '').trim();
-    const person = addressed.find(([, re]) => re.test(part));
-    if (person) {
-      recipients.add(person[0]);
-      part = part.replace(person[1], '').replace(/^[,.:!?\s-]+/, '');
-      awaitingAction = true;
-    }
+    part = part.replace(/^(?:(?:hi|hey|team|um|uh|okay|so|well|actually|thanks|thank you)[, ]+)+/i, '').trim();
     if (!part || /^(?:hi|hey|thank you|thanks|please|um|uh|okay|and)[.!?]*$/i.test(part)) continue;
     const score = scoreClause(part);
-    const clean = part.replace(/^(?:(?:please|kindly|just)\s+|(?:can|could|will|would) you\s+|I (?:want|need) you to\s+)+/i, '')
+    const clean = part.replace(/^(?:(?:please|kindly|just)\s+|(?:can|could|will|would) (?:you|we|someone|somebody|anyone|one of us)\s+|I (?:want|need) you to\s+)+/i, '')
       .replace(/[.,!?; ]+$/, '').trim() || part;
     clauses.push({ text: clean[0].toUpperCase() + clean.slice(1),
-      rank: score.ask - Math.max(score.context, score.outcome) + (awaitingAction ? .28 : 0),
+      rank: score.ask - Math.max(score.context, score.outcome),
       outcome: score.outcome > .33 && score.outcome > Math.max(score.ask, score.context) });
-    awaitingAction = false;
   }
-  const to = recipients.size === 1 && !recipients.has(sender) ? [...recipients][0] : '';
   const action = [...clauses].sort((a, b) => b.rank - a.rank)[0];
   const other = clauses.filter(c => c !== action);
   const join = list => list.map(c => c.text).join('. ');
   return {
-    to, action: action?.text || '', context: join(other.filter(c => !c.outcome)),
+    action: action?.text || '', context: join(other.filter(c => !c.outcome)),
     goal: join(other.filter(c => c.outcome))
   };
 }
 
-function requestExamplesFor(patient, toName) {
+function requestExamplesFor(patient) {
   const samples = {
-    p1: 'please call her daughter after rounds and let me know when you reach her.',
-    p2: 'please ask his family when they can join rounds. Let me know what time works.',
-    p3: 'could you check with the unit clerk for the outside records? Tell me when they arrive.',
+    p1: 'please call her daughter after rounds and let the team know when you reach her.',
+    p2: 'please ask his family when they can join rounds. Let us know what time works.',
+    p3: 'could you check with the unit clerk for the outside records? Let the team know when they arrive.',
     p4: 'please call case management and confirm the rehab bed is ready.',
     p5: 'please check with the nurse about a family meeting this afternoon.',
-    p6: 'please confirm his ride home. Let me know what time they will arrive.'
+    p6: 'please confirm his ride home. Let us know what time they will arrive.'
   };
-  return toName + ', ' + samples[patient.id];
+  const text = samples[patient.id];
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 function requestList(state, id) {
   return state.requests.filter(r => r.patient === id &&
     r.day <= state.day &&
-    (r.from === state.role || r.to === state.role) &&
     (r.state !== 'Done' || r.updatedDay === state.day));
 }
-function newRequest(state, { to, action, context, goal }) {
-  if (!to || !['np', 'md', 'pa'].includes(to) || to === state.role || !action.trim()) return false;
+function newRequest(state, { action, context = '', goal = '' }) {
+  if (!Object.hasOwn(state.drafts, state.role) || !action.trim()) return false;
   state.requests.unshift({
-    patient: state.patient, from: state.role, to, action: action.trim(),
-    context: context.trim(), goal: goal.trim(), state: 'Sent',
-    day: state.day, updatedDay: state.day, reply: ''
+    patient: state.patient, from: state.role, action: action.trim(),
+    context: context.trim(), goal: goal.trim(), state: 'Open',
+    day: state.day, updatedDay: state.day, reply: '', history: []
   });
   return true;
 }
 function report(state, item, status, reply = '') {
-  if (!state.requests.includes(item) || item.to !== state.role || item.patient !== state.patient ||
-      item.state === 'Done' || !['Seen', 'Tried', 'Done'].includes(status)) return false;
-  if (status === 'Seen' && item.state !== 'Sent' && !(item.state === 'Seen' && reply.trim())) return false;
+  if (!Object.hasOwn(state.drafts, state.role) || !requestList(state, state.patient).includes(item) ||
+      item.state === 'Done' || !['Tried', 'Done'].includes(status)) return false;
+  if (item.updatedBy) {
+    item.history.push({ author: item.updatedBy, text: item.reply, day: item.updatedDay });
+  }
   item.state = status;
   item.reply = reply.trim();
+  item.updatedBy = state.role;
   item.updatedDay = state.day;
   return true;
 }

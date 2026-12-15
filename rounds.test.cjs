@@ -1,12 +1,49 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { initialState, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
+const { initialState, markSeen, undoSeen, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
 
 const patient = {
   id: 'one', name: 'Example A', room: '401', age: 66, sex: 'F', day: 3,
   reason: 'Observation', team: 'TEAM_ONLY', summary: 'First day', tomorrow: 'Second day'
 };
 const setup = () => initialState([patient, { ...patient, id: 'two', room: '402', team: '' }]);
+
+test('Visits are explicit, shared by all NPs, and independent of patient requests and charting', () => {
+  const s = setup();
+  const before = JSON.stringify(s.requests);
+  assert.equal(s.chart, false);
+  assert.deepEqual(s.seen[0], {});
+  assert.ok(markSeen(s, new Date(2026, 11, 15, 8, 23)));
+  const visit = s.seen[0].one;
+  assert.equal(visit.author, 'np');
+  assert.equal(new Date(visit.time).getMinutes(), 23);
+  s.patient = 'two';
+  assert.equal(s.seen[0].two, undefined);
+  s.patient = 'one';
+  s.role = 'pa';
+  assert.equal(markSeen(s), false);
+  assert.equal(undoSeen(s), false);
+  assert.equal(s.seen[0].one, visit);
+  s.role = 'np';
+  assert.equal(undoSeen(s), true);
+  assert.deepEqual(s.seen[0], {});
+  assert.equal(JSON.stringify(s.requests), before);
+  assert.deepEqual(s.notes, [{}, {}]);
+});
+
+test('Next morning starts with no visits and retains the earlier day separately', () => {
+  const s = setup();
+  assert.ok(markSeen(s));
+  s.day = 1;
+  assert.deepEqual(s.seen[1], {});
+  s.role = 'md';
+  assert.ok(markSeen(s));
+  assert.equal(s.seen[1].one.author, 'md');
+  assert.equal(s.seen[0].one.author, 'np');
+  assert.ok(undoSeen(s));
+  assert.deepEqual(s.seen[1], {});
+  assert.equal(s.seen[0].one.author, 'np');
+});
 
 test('A stay has one shared handoff, two daily summaries and a distinct record per patient', () => {
   const state = setup();

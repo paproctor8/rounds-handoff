@@ -4,7 +4,6 @@ const paths = {
   mic: 'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',
   down: 'm6 9 6 6 6-6',
   send: 'M3 11 21 3l-6 18-4-7-8-3Zm8 3L21 3',
-  switch: 'M3 7h16l-4-4m6 14H5l4 4',
   sparkle: 'M10 4q1 8 8 8-7 0-8 8-1-8-8-8 7 0 8-8Zm9-2v5m-2.5-2.5h5M19 17v4m-2-2h4',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9.3 9a2.8 2.8 0 1 1 4.6 2.3c-1.5 1-1.9 1.4-1.9 2.6M12 17h.01',
@@ -43,7 +42,7 @@ function make(tag, text, className) {
 }
 document.querySelectorAll('[data-icon]').forEach(node => node.replaceWith(icon(node.dataset.icon)));
 
-const key = 'rounds-handoff.demo.v2';
+const key = 'rounds-handoff.demo.v3';
 function restore() {
   try {
     const data = JSON.parse(sessionStorage.getItem(key));
@@ -92,6 +91,13 @@ function matches() {
 function renderRoster() {
   const patients = matches();
   el('count').textContent = patients.length;
+  el('visitTotals').hidden = !VISITS_ENABLED;
+  if (VISITS_ENABLED) {
+    const total = PATIENTS.filter(p => state.seen[state.day][p.id]).length;
+    el('visitCount').textContent = total + ' of ' + PATIENTS.length + ' seen today';
+    el('visitProgress').max = PATIENTS.length;
+    el('visitProgress').value = total;
+  }
   const list = el('roster');
   list.replaceChildren();
   for (const p of patients) {
@@ -100,12 +106,24 @@ function renderRoster() {
     const info = make('span');
     const unsaved = HANDOFF_ENABLED && state.drafts[state.role][p.id];
     info.append(make('strong', p.name), make('span', unsaved ? 'Unsaved handoff' : p.reason, unsaved ? 'unsaved' : ''));
+    if (VISITS_ENABLED) {
+      const visit = state.seen[state.day][p.id];
+      const label = make('span', '', 'visitLabel' + (visit ? ' seen' : ''));
+      if (visit) label.append(icon('saved'), 'Seen by ' + CLINICIANS[visit.author].split(' ')[0]);
+      else label.textContent = 'Not seen';
+      info.append(label);
+    }
     button.append(make('span', p.room, 'number'), info);
     if (REQUESTS_ENABLED) {
       const visible = requestList(state, p.id);
       const open = visible.filter(r => r.state !== 'Done');
       const latest = open[0] || visible[0];
-      if (latest) button.append(open.length > 1 ? make('span', open.length + ' open', 'badge Sent') : badge(latest));
+      if (latest) {
+        const tag = open.length > 1 ? make('span', open.length + ' open', 'badge Open') : badge(latest);
+        tag.setAttribute('aria-label', 'Team requests · ' + tag.textContent);
+        tag.prepend(icon('message'));
+        button.append(tag);
+      }
     }
     button.onclick = () => select(p);
     list.append(button);
@@ -157,10 +175,29 @@ function renderTeam() {
   else if (record.version) status.replaceChildren(icon('saved'), 'Saved by ' + byline(record));
   else status.replaceChildren('No handoff yet');
 }
+function renderVisit() {
+  el('visit').hidden = !VISITS_ENABLED;
+  if (!VISITS_ENABLED) return;
+  const visit = state.seen[state.day][state.patient];
+  el('markSeen').hidden = !!visit;
+  el('seenBy').hidden = !visit;
+  el('undoSeen').hidden = visit?.author !== state.role;
+  el('seenBy').replaceChildren();
+  if (visit) el('seenBy').append(icon('saved'), 'Seen today · ' + byline(visit).replace(', NP', ''));
+}
+el('markSeen').onclick = () => {
+  if (!markSeen(state)) return;
+  render();
+  el('undoSeen').focus({ preventScroll: true });
+};
+el('undoSeen').onclick = () => {
+  if (!undoSeen(state)) return;
+  render();
+  el('markSeen').focus({ preventScroll: true });
+};
 function render() {
   const p = current();
-  document.querySelectorAll('[data-role]').forEach(button =>
-    button.setAttribute('aria-pressed', String(button.dataset.role === state.role)));
+  el('person').value = state.role;
   el('date').textContent = dateString();
   el('advance').replaceChildren(icon(state.day ? 'reset' : 'sun'), state.day ? 'First morning' : 'Next morning');
   el('room').textContent = 'Room ' + p.room;
@@ -172,6 +209,7 @@ function render() {
   el('privatePreview').textContent = HANDOFF_ENABLED ? saved().text || 'Add a detail for the team' : '';
   el('chartMode').setAttribute('aria-checked', String(state.chart));
   document.querySelector('.output').hidden = !state.chart;
+  renderVisit();
   renderRequests();
   editor.value = HANDOFF_ENABLED ? draft()?.text ?? saved().text : '';
   renderRoster();
@@ -204,18 +242,19 @@ el('keep').onclick = () => {
   render();
   editor.focus();
 };
-document.querySelectorAll('[data-role]').forEach(button => {
-  button.onclick = () => {
-    if (button.dataset.role === state.role) return;
-    changeRole(button.dataset.role);
-  };
-});
+for (const [id, name] of Object.entries(CLINICIANS)) el('person').add(new Option(name, id));
+el('person').onchange = () => {
+  state.role = el('person').value;
+  el('team').open = false;
+  render();
+  toast('Demo user · ' + CLINICIANS[state.role]);
+};
 el('advance').onclick = () => {
   state.day = 1 - state.day;
   closeList();
   render();
   window.scrollTo(0, 0);
-  toast(state.day ? 'Next morning · Open requests carry over' : 'First morning · Current request status retained');
+  toast(state.day ? 'New day · Visits reset, open requests carry over' : 'First morning · Current request status retained');
 };
 
 const modal = el('modal');
@@ -269,7 +308,7 @@ el('edit').onclick = () => {
   }), false, 'mic');
   const controls = make('div', '', 'actions flexwrap');
   controls.append(record, add);
-  const reopen = () => show('Edit pre-rounding summary', [label, make('p', 'Use fictional clinical details only. This summary can appear in a chart preview.'), input, controls],
+  const reopen = () => show('Edit clinical summary', [label, make('p', 'Use fictional clinical details only. This becomes the Interval history in the progress note.'), input, controls],
     [action('Cancel', close), save]);
   reopen();
   input.focus();
@@ -298,11 +337,11 @@ el('preview').onclick = () => {
     }
   }, true, 'copy');
   show('Progress note', [
-    make('p', 'Sample format using the summary and clinical dictation only. Team requests and private handoffs stay out.'), text, feedback
+    make('p', 'Sample format using the summary and clinical dictation only. Team requests and handoffs stay out.'), text, feedback
   ], [action('Edit update', () => reviewNote(state.notes[state.day][state.patient] || '')), copy]);
 };
 el('reset').onclick = () => show('Reset this demo?', [
-  make('p', 'Restore all six fictional patients and discard requests, notes and drafts in this tab.')
+  make('p', 'Restore all six fictional patients and reset today’s visits, requests, notes and drafts in this tab.')
 ], [action('Cancel', close), action('Reset demo', () => {
   state = initialState(PATIENTS);
   el('team').open = false;
@@ -314,16 +353,18 @@ el('reset').onclick = () => show('Reset this demo?', [
 el('guide').onclick = () => {
   const steps = make('ol');
   for (const [heading, text] of [
-    ['Ask. ', 'Select a patient. Dictate a request with a teammate’s first name, or try the example. Check the draft and send.'],
-    ['Respond. ', 'Switch to the recipient and open the request. Dictate what happened. Confirm the suggested status or choose another.'],
-    ['Follow up. ', 'Switch back to see the result. Open requests carry over to the next morning.'],
-    ['Optional documentation. ', 'Turn on Chart notes for a separate clinical dictation and copyable preview.']
+    ['After a visit. ', 'Tap Mark seen today under the patient’s name. The team sees who visited and when. Each morning starts a fresh count.'],
+    ['Post a request. ', 'Pick a patient and dictate what needs doing, or try the example. Review the draft and post it for the whole team.'],
+    ['Update the team. ', 'Anyone can dictate what happened and confirm Tried or Done. Switch the demo user to try another NP’s view of the same list.'],
+    ['Follow up. ', 'Choose All requests to see work across rooms. Open and Tried requests carry over to the next morning.'],
+    ['Share a detail. ', 'Use Team handoff for information that needs no action.'],
+    ['Optional charting. ', 'Turn on Chart notes to see the clinical summary and dictate a progress note.']
   ]) {
     const li = make('li');
     li.append(make('strong', heading), text);
     steps.append(li);
   }
-  show('Try a team request', [steps, make('p', 'All three roles share this tab. Nothing is sent to another person or an EHR. Use fictional patients only.')],
+  show('Try a team request', [steps, make('p', 'The three NPs share this browser tab. No real messages or chart entries are created. Use fictional patients only.')],
     [action('Got it', close, true)]);
 };
 
