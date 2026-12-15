@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; img-src 'self' data:">
+  <meta name="theme-color" content="#132b49">
+  <title>NovaScribe™ · Rounds demo</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css?v=7">
+  <script defer src="patients.js?v=6"></script>
+  <script defer src="rounds.js?v=6"></script>
+  <script defer src="voice.js"></script>
+  <script defer src="requests.js?v=6"></script>
+  <script defer src="reply.js?v=6"></script>
+  <script defer src="app.js?v=7"></script>
+  <script defer src="chart.js?v=6"></script>
+  <script defer src="team.js?v=6"></script>
+</head>
+<body>
+  <main id="phone" aria-label="Inpatient rounding demo">
+    <header>
+      <div class="brand">
+        <img src="mark.svg" width="29" height="29" alt="">NovaScribe
+        <button id="demo" aria-label="Demo controls" aria-haspopup="dialog"><span>Demo <i data-icon="down"></i></span></button>
+      </div>
+      <nav id="navigation" hidden>
+        <button id="back"><i data-icon="left"></i><span id="backHospital"></span></button>
+        <span id="room"></span>
+      </nav>
+    </header>
+    <noscript>Enable JavaScript to try the demo.</noscript>
+    <div id="memory" class="warning" hidden>Changes will be lost on reload. Tab storage is unavailable.</div>
+    <section class="screen" id="list" aria-labelledby="hospitalLabel">
+      <div class="intro">
+        <h1 id="ward" tabindex="-1">
+          <span id="hospitalLabel"></span><i data-icon="down"></i>
+          <select id="hospitalFilter" aria-label="Switch hospital"></select>
+        </h1>
+        <p>Internal Medicine <b>·</b> <span id="date"></span></p>
+        <div id="totals">
+          <strong id="visitCount" aria-live="polite"></strong>
+          <progress id="visitProgress" aria-labelledby="visitCount"></progress>
+        </div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Find a patient or room" aria-label="Find a patient or room" autocomplete="off"></label>
+      </div>
+      <div id="roster"></div>
+      <button class="link" id="add"><i data-icon="plus"></i>Add patient</button>
+      <details id="discharged" hidden>
+        <summary><span id="dischargedCount"></span><i data-icon="down"></i></summary>
+        <div id="dischargedList"></div>
+      </details>
+    </section>
+    <section class="screen" id="detail" aria-labelledby="name" hidden>
+      <div id="identity">
+        <h1 id="name" tabindex="-1"></h1>
+        <div id="visit">
+          <button id="markSeen"><i data-icon="check"></i>Mark seen today</button>
+          <span id="seenBy" role="status" hidden></span>
+          <button class="link" id="undoSeen" aria-label="Undo seen today" hidden>Undo</button>
+        </div>
+      </div>
+      <section class="panel" id="handoffPanel">
+        <div class="row">
+          <h2>Team handoff</h2>
+          <button class="link" id="editTeam">Edit</button>
+        </div>
+        <p id="handoff"></p>
+        <p class="byline" id="author"></p>
+      </section>
+      <section class="panel" id="followUps" aria-label="Follow-ups" hidden></section>
+      <div class="panel" id="updateActions">
+        <button class="primary" id="dictate"><i data-icon="mic"></i>Dictate update</button>
+        <button class="link" id="type">Type instead</button>
+      </div>
+      <section class="panel" id="chartSection" hidden>
+        <div class="row"><h2>Progress note</h2><button id="preview" class="link">View note</button></div>
+        <div class="row"><strong>Clinical summary</strong><button id="edit" class="link">Edit summary</button></div>
+        <p id="clinical"></p>
+        <button class="secondary" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
+      </section>
+      <button class="link" id="discharge" aria-haspopup="dialog" hidden>Discharge patient</button>
+    </section>
+    <div id="toast" role="status" hidden></div>
+  </main>
+  <div class="outside">
+    <span>Fictional patients only</span><span>·</span>
+    <button id="guide">How to try it</button>
+  </div>
+  <dialog id="modal" aria-labelledby="title">
+    <div class="row modalTop">
+      <h2 id="title"></h2>
+      <button id="close" aria-label="Close dialog"><i data-icon="close"></i></button>
+    </div>
+    <div id="modalBody"></div>
+    <div class="actions modalActions" id="buttons"></div>
+  </dialog>
+</body>
+</html>
