@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" fill="none">
+  <defs>
+    <pattern id="panes" width="16" height="17" patternUnits="userSpaceOnUse">
+      <rect width="9" height="10" fill="#98c5ea" rx="1.5"/>
+    </pattern>
+    <pattern id="wing" width="15" height="15" patternUnits="userSpaceOnUse">
+      <rect width="10" height="8" fill="#b1d6f6" rx="1"/>
+    </pattern>
+    <g id="tree"><path d="M-16 0q-4-9 1-16t3-15q1-15 10-17 12-2 14 17 0 6 4 14 7 18-16 19" fill="#a2d9db"/><path d="M1 10v-38M1-6l7-8M1-14l-6-6" stroke="#69b9c5" stroke-linecap="round" stroke-width="2"/></g>
+  </defs>
+  <circle cx="339" cy="68" r="39" fill="#ffdfa5"/>
+  <path d="M95 58h93c-4-9-11-10-17-9-9-24-40-18-43-6q-8-2-15 7-14-2-18 8m228 3h90q-2-7-15-8-2-6-15-7-10-15-27 3-17-3-19 5-11 0-14 7" fill="#fff" opacity=".8"/>
+  <path d="M0 150q129-30 239-41 120-10 185-32 49-12 96-9v82" fill="#cce5f6"/>
+  <path d="M15 150q94-55 244-21 120 4 261-34v55" fill="#b6d6f4"/>
+  <path d="M205 89h172v61H205z" fill="#eff8ff"/>
+  <path d="M378 89h29v61h-29z" fill="#9bc4eb"/>
+  <path d="M302 96h71v43h-71z" fill="url(#wing)"/>
+  <path d="M306 88h102" stroke="#86b7e0" stroke-width="5"/>
+  <path d="M201 33h85l29 15v102H201z" fill="#accfee"/>
+  <path d="M201 34h85v116h-85z" fill="#f6fcff"/>
+  <path d="M198 32h91" stroke="#7fafd9" stroke-width="4"/>
+  <path d="M244 43v20M234 53h20" stroke="#4aadb9" stroke-width="7"/>
+  <path d="M208 68h68v46h-68z" fill="url(#panes)"/>
+  <path d="M134 89h78v61h-78z" fill="#ecf5ff"/>
+  <path d="M132 88h82" stroke="#95c2eb" stroke-width="5"/>
+  <path d="M139 96h65v43h-65z" fill="url(#wing)"/>
+  <path d="M226 126h36v24h-36z" fill="#7eadd8"/>
+  <path d="M244 128v22" stroke="#d9f4ff" stroke-width="2"/>
+  <path d="M218 123h52" stroke="#74bbcc" stroke-width="7"/>
+  <use href="#tree" transform="translate(118 143) scale(.85)"/>
+  <use href="#tree" transform="translate(158 149) scale(.57)"/>
+  <use href="#tree" transform="translate(343 144) scale(.77)"/>
+  <use href="#tree" transform="translate(401 146) scale(1.1)"/>
+  <use href="#tree" transform="translate(434 146) scale(.73)"/>
+  <path d="M50 150q7-9 32-6t37 1q16-2 23-7t21 2q30-9 43 10m71 0q16-20 36-8 20-9 35 2 12-4 25-3 9-9 23 0 35-5 52 0 24-21 45-14t27 9v14" fill="#82c3cf"/>
+  <path d="M198 16q6 0 8 4 2-4 8-4m-40 10q5 0 7 4 2-4 6-4" stroke="#83b2da" stroke-linecap="round" stroke-width="1.8"/>
+</svg>

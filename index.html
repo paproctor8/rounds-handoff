@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; img-src 'self' data:">
+  <meta name="theme-color" content="#132b49">
+  <title>Morning rounds · NovaScribe™ demo</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="patients.js"></script>
+  <script defer src="rounds.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="width bar">
+      <div class="brand"><img src="mark.svg" width="37" height="37" alt="">NovaScribe<sup>™</sup></div>
+      <span class="tag">Demo</span><span class="notice">Fictional patients only</span>
+      <span class="spacer"></span>
+      <button id="guide" class="ghost" aria-label="How to try it"><i data-icon="help"></i><span>How to try it</span></button>
+      <button id="reset" class="ghost" aria-label="Reset demo"><i data-icon="reset"></i><span>Reset demo</span></button>
+    </div>
+  </header>
+
+  <main class="width">
+    <noscript>Enable JavaScript to try this interactive demo.</noscript>
+    <p id="memory" class="warning" hidden>Tab storage is unavailable. Changes will be lost on reload.</p>
+    <div class="page-title">
+      <div>
+        <h1>Morning rounds</h1>
+        <div class="subtitle"><span>Internal Medicine</span><b>·</b><span>4 West</span><b>·</b><span id="date"></span></div>
+      </div>
+      <div class="switcher">
+        <span class="eyebrow">Viewing as</span>
+        <div class="roles" role="group" aria-label="Switch clinician">
+          <button data-role="np"><span class="avatar">MC</span><span>Maya Chen, NP</span></button>
+          <button data-role="md"><span class="avatar">AR</span><span>Alex Reed, MD</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="workspace">
+      <aside class="card" id="list" aria-labelledby="listHeading">
+        <div class="rosterHead">
+          <h2 id="listHeading">Patient list <span id="count"></span></h2>
+          <button id="dismissList" aria-label="Close patient list" class="small"><i data-icon="close"></i></button>
+        </div>
+        <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Find a patient or room" aria-label="Find a patient or room" autocomplete="off"></label>
+        <div id="roster"></div>
+        <div class="legend"><i data-icon="message"></i>Has a team handoff</div>
+      </aside>
+      <section class="card chart" aria-label="Selected patient">
+        <div class="identity">
+          <div>
+            <div class="room"><i data-icon="bed"></i><span id="room"></span></div>
+            <h2 id="name"></h2>
+            <div class="details" id="details"></div>
+          </div>
+          <div class="arrows">
+            <button id="showList" class="small" aria-controls="list" aria-label="Patient list"><i data-icon="list"></i>Patients</button>
+            <button id="prev" class="small" aria-label="Previous patient"><i data-icon="left"></i></button>
+            <button id="next" class="small" aria-label="Next patient"><i data-icon="right"></i></button>
+          </div>
+        </div>
+
+        <section class="summary panel">
+          <div class="row">
+            <h3><i data-icon="clipboard"></i>Pre-rounding summary</h3>
+            <button id="edit" class="link"><i data-icon="edit"></i>Edit<span class="long"> summary</span></button>
+          </div>
+          <p id="clinical"></p>
+        </section>
+
+        <section id="team" class="panel">
+          <div class="row">
+            <label for="handoff"><i data-icon="message"></i><span><strong>Internal communication</strong><span class="caveat">: not used to write the note</span></span></label>
+          </div>
+          <textarea id="handoff" rows="3" placeholder="Type a handoff for the team…" autocomplete="off" spellcheck="false" aria-describedby="validation"></textarea>
+          <p id="validation" class="error" role="alert" hidden></p>
+          <div id="conflict" class="warning" hidden>
+            <strong id="conflictTitle"></strong>
+            <p id="theirs"></p>
+            <div class="actions">
+              <button class="secondary" id="accept">Use the saved text</button>
+              <button class="secondary" id="keep">Keep my text</button>
+            </div>
+          </div>
+          <div class="row saveRow">
+            <div class="status" aria-live="polite" id="status"></div>
+            <div class="actions">
+              <button id="undo" class="link" hidden>Undo changes</button>
+              <button id="save" class="primary"><i data-icon="check"></i>Save</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel output row">
+          <div>
+            <h3><i data-icon="file"></i>Progress note</h3>
+            <p>Preview the text for the chart.</p>
+          </div>
+          <button class="secondary" id="preview">View note <i data-icon="right"></i></button>
+        </section>
+      </section>
+    </div>
+    <footer>
+      <div><i data-icon="shield"></i><span>Use fictional data only. Changes stay in this tab.</span></div>
+      <button id="advance" class="link"></button>
+    </footer>
+  </main>
+
+  <dialog id="modal" aria-labelledby="title">
+    <div class="row modalTop">
+      <h2 id="title"></h2>
+      <button id="close" class="small" aria-label="Close dialog"><i data-icon="close"></i></button>
+    </div>
+    <div id="modalBody"></div>
+    <div class="actions modalActions" id="buttons"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
