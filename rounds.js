@@ -4,6 +4,7 @@ const CLINICIANS = { np: 'Maya Chen, NP', md: 'Alex Reed, NP', pa: 'Jordan Kim, 
 const VISITS_ENABLED = true;
 const REQUESTS_ENABLED = true;
 const HANDOFF_ENABLED = true;
+const ADD_PATIENT_ENABLED = true;
 const LIMIT = 1000;
 
 function initialState(patients, date = new Date()) {
@@ -12,7 +13,7 @@ function initialState(patients, date = new Date()) {
   const seen = [{}, {}];
   for (const patient of patients) {
     const time = new Date(date);
-    time.setHours(6, 32 + Number(patient.room) % 30, 0, 0);
+    time.setHours(8, 15, 0, 0);
     if (time > date) time.setDate(time.getDate() - 1);
     saved[patient.id] = {
       text: patient.team, version: patient.team ? 1 : 0,
@@ -29,16 +30,28 @@ function initialState(patients, date = new Date()) {
   return {
     patient: patients[0].id, role: 'np', day: 0, start: date.getTime(),
     saved, summaries, seen, drafts: { np: {}, md: {}, pa: {} },
-    chart: false, notes: [{}, {}],
-    requests: [
-      { patient: 'p2', from: 'md', history: [], state: 'Open', day: 0, updatedDay: 0,
-        action: 'Check with the family about a meeting this afternoon', goal: 'Let the team know what time works', context: '', reply: '' },
-      { patient: 'p4', from: 'np', history: [], updatedBy: 'md', state: 'Tried', day: 0, updatedDay: 0,
-        action: 'Confirm the rehab bed with case management', goal: '', context: '', reply: 'Left a message with the coordinator. I’ll try again at lunch.' },
-      { patient: 'p5', from: 'np', history: [], updatedBy: 'pa', state: 'Done', day: 0, updatedDay: 0,
-        action: 'Check whether the family got the paperwork', goal: '', context: '', reply: 'Family confirmed receipt this morning.' }
-    ]
+    chart: false, notes: [{}, {}], added: [],
+    requests: patients.filter(p => p.followUp).map(p => ({
+      patient: p.id, from: 'np', history: [], state: 'Open', day: 0, updatedDay: 0,
+      action: p.followUp, reply: ''
+    }))
   };
+}
+
+function patientsFor(state, patients) {
+  return [...patients, ...state.added.filter(p => p.dayAdded <= state.day)]
+    .sort((a, b) => a.room.localeCompare(b.room, 'en', { numeric: true, sensitivity: 'base' }));
+}
+
+// All entered examples live in this tab. A patient ID stays stable across room sorting.
+function addPatient(state, name, room) {
+  name = normalizeText(name);
+  room = normalizeText(room);
+  if (!ADD_PATIENT_ENABLED || !name || !room || name.length > 60 || room.length > 12) return null;
+  const patient = { id: 'demo' + (state.added.length + 1), name, room, dayAdded: state.day };
+  state.added.push(patient);
+  state.saved[patient.id] = { text: '', author: state.role, version: 0, time: 0 };
+  return patient;
 }
 
 // A visit is an explicit checkoff for one patient on one simulated rounding day.
@@ -108,5 +121,5 @@ function progressNote({ name, room, age, sex, hospitalDay, reason, date, summary
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { initialState, markSeen, undoSeen, normalizeText, validationError, editDraft, saveDraft, progressNote };
+  module.exports = { initialState, patientsFor, addPatient, markSeen, undoSeen, normalizeText, validationError, editDraft, saveDraft, progressNote };
 }

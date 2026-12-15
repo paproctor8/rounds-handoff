@@ -1,97 +1,6 @@
 'use strict';
 
-const example = () => requestExamplesFor(current());
 const patientTag = () => make('div', current().name + ' · Room ' + current().room, 'patientTag');
-const badge = item => make('span', item.state, 'badge ' + item.state);
-const subject = item => [item.action, item.context, item.goal].filter(Boolean).join('. ');
-function field(title, input) {
-  const label = make('label', title, 'inputLabel');
-  label.append(input);
-  return label;
-}
-function entry(value, rows = 1) {
-  const input = make('textarea');
-  input.rows = rows;
-  input.autocomplete = 'off';
-  input.spellcheck = false;
-  input.value = value;
-  input.className = 'entry';
-  return input;
-}
-function buttonLink(label, callback) {
-  const button = action(label, callback);
-  button.className = 'link';
-  return button;
-}
-
-function teamRequests() {
-  return PATIENTS.flatMap(patient => requestList(state, patient.id).map(item => ({ patient, item })));
-}
-el('allRequests').onclick = () => {
-  const results = make('div', '', 'overview');
-  const rows = teamRequests().sort((a, b) => Number(a.item.state === 'Done') - Number(b.item.state === 'Done'));
-  for (const { patient, item } of rows) {
-    const row = action('', () => {
-      close();
-      el('search').value = '';
-      select(patient);
-      const index = requestList(state, patient.id).indexOf(item);
-      el('thread').children[index].focus();
-    });
-    const text = make('span');
-    text.append(make('strong', 'Room ' + patient.room + ' · ' + patient.name), make('span', item.action));
-    if (item.reply) text.append(make('small', CLINICIANS[item.updatedBy] + ' · ' + item.reply));
-    row.append(text, badge(item), icon('right'));
-    results.append(row);
-  }
-  if (!rows.length) results.append(make('p', 'No requests yet. Choose a patient to post one.'));
-  show('All requests', [results], [action('Close', close)]);
-};
-function renderRequests() {
-  document.querySelector('.requests').hidden = !REQUESTS_ENABLED;
-  el('allRequests').hidden = el('openCount').hidden = !REQUESTS_ENABLED;
-  if (!REQUESTS_ENABLED) return;
-  const rows = teamRequests();
-  const openCount = rows.filter(r => r.item.state !== 'Done').length;
-  el('openCount').textContent = openCount + (openCount === 1 ? ' open request' : ' open requests');
-  el('requestCount').textContent = rows.length;
-  el('tryText').textContent = '“' + example() + '”';
-  const items = requestList(state, state.patient);
-  el('askBox').hidden = !!items.length;
-  el('more').hidden = !items.length;
-  const target = el('thread');
-  target.replaceChildren();
-  for (const item of items) {
-    const block = make('article', '', 'request');
-    block.tabIndex = -1;
-    const meta = make('div', '', 'requestMeta');
-    meta.append(badge(item), make('span', 'Posted by ' + CLINICIANS[item.from]));
-    if (state.day > item.day) meta.append(make('span', 'Yesterday', 'age'));
-    block.append(meta, make('h4', item.action));
-    if (item.context) block.append(make('p', item.context));
-    if (item.goal) block.append(make('p', item.goal));
-    if (item.updatedBy) {
-      const attribution = CLINICIANS[item.updatedBy] + ' · ';
-      block.append(make('blockquote', attribution + (item.reply || 'Marked ' + item.state.toLowerCase())));
-    }
-    if (item.history.length) {
-      const details = make('details', '', 'source');
-      details.append(make('summary', 'Earlier updates (' + item.history.length + ')'));
-      for (const update of item.history) {
-        details.append(make('p', CLINICIANS[update.author] + ' · ' + dateString(update.day) + ' · ' + update.text));
-      }
-      block.append(details);
-    }
-    if (item.state !== 'Done') {
-      const actions = make('div', '', 'actions flexwrap');
-      actions.append(action('Dictate update', () => recordReply(item), true, 'mic'),
-        buttonLink('Type update', () => typeReply(item)),
-        action('Mark done', () => update(item, 'Done', ''), false, 'check'));
-      block.append(actions);
-    }
-    target.append(block);
-  }
-}
 
 let captureSession = null;
 function endCapture() {
@@ -155,118 +64,207 @@ async function capture({title, sample, review, typed}) {
   } catch (error) { fail(error); }
 }
 
-function composeRequest(value = '') {
+function renderTeam() {
+  const record = saved();
+  el('handoffPanel').hidden = !HANDOFF_ENABLED;
+  el('handoff').textContent = record.text || 'No handoff yet.';
+  el('author').textContent = record.version ? byline(record) : '';
+  el('author').hidden = !record.version;
+  el('updateActions').hidden = !HANDOFF_ENABLED && !REQUESTS_ENABLED;
+  const target = el('followUps');
+  const items = REQUESTS_ENABLED ? requestList(state, state.patient) : [];
+  const open = items.filter(r => r.state !== 'Done');
+  const done = items.filter(r => r.state === 'Done');
+  target.hidden = !items.length;
+  target.replaceChildren();
+  if (open.length) {
+    const title = make('h3');
+    title.append(icon('flag'), make('span', open.length > 1 ? 'Follow-ups' : 'Follow-up'));
+    target.append(title);
+  }
+  for (const item of open) {
+    const article = make('article', '', 'followUp');
+    const label = make('label', '', 'checkLine');
+    const check = make('input');
+    check.type = 'checkbox';
+    check.onchange = () => finishFollowUp(item, true, '');
+    label.append(check, make('span', item.action));
+    article.append(label);
+    if (item.day < state.day) article.append(make('small', 'From yesterday', 'subtle'));
+    if (item.reply) article.append(make('p', CLINICIANS[item.updatedBy] + ' · ' + item.reply, 'reply'));
+    article.append(buttonLink('Update', () => updateFollowUp(item)));
+    target.append(article);
+  }
+  if (done.length) {
+    const details = make('details', '', 'completed');
+    details.append(make('summary', 'Completed today (' + done.length + ')'));
+    for (const item of done) {
+      const row = make('div');
+      row.append(make('strong', item.action));
+      for (const earlier of item.history) row.append(make('p', CLINICIANS[earlier.author] + ' · ' + earlier.text));
+      row.append(make('p', CLINICIANS[item.updatedBy] + ' · ' + (item.reply || 'Completed')),
+        buttonLink('Reopen', () => {
+          if (!reopenFollowUp(state, item)) return;
+          render();
+          toast('Follow-up reopened');
+        }));
+      details.append(row);
+    }
+    target.append(details);
+  }
+}
+
+el('editTeam').onclick = () => {
+  const input = entry(saved().text, 5);
+  input.id = 'editHandoff';
+  const error = make('p', '', 'warning');
+  const save = action('Save handoff', () => {
+    editDraft(state, input.value);
+    if (!saveDraft(state, nowOnRound())) return;
+    close();
+    render();
+  }, true);
+  input.oninput = () => {
+    error.textContent = validationError(input.value);
+    error.hidden = !error.textContent;
+    save.disabled = !error.hidden || normalizeText(input.value) === saved().text;
+  };
+  input.oninput();
+  show('Edit handoff', [patientTag(), field('Team handoff', input), error,
+    make('p', 'Shared with the team. This text stays out of AI and chart notes.', 'subtle')],
+    [action('Cancel', close), save]);
+  input.focus();
+};
+
+function updateExample() {
+  const samples = {
+    p1: 'Her sister is at the bedside. Please confirm the ride home before noon.',
+    p2: 'Family can join after nine. Call them when rounds start.',
+    p3: 'Her sister is at the bedside. Please check with the unit clerk after lunch.',
+    p4: 'Rehab called back. Please confirm the pickup time.',
+    p5: 'The family has more questions. Please arrange a family meeting.',
+    p6: 'His brother will drive him. Please bring the paperwork to his room.'
+  };
+  return samples[state.patient] || 'Family is here. Please confirm their ride home.';
+}
+function dictateUpdate() {
+  capture({ title: 'Dictate update', sample: updateExample(), typed: () => typeUpdate(), review: reviewUpdate });
+}
+function typeUpdate(value = '') {
   const input = entry(value, 4);
-  input.placeholder = example();
-  const review = action('Review draft', () => reviewRequest(input.value), true, 'sparkle');
+  input.placeholder = updateExample();
+  const review = action('Review update', () => reviewUpdate(input.value), true, 'sparkle');
   input.oninput = () => { review.disabled = !input.value.trim(); };
   input.oninput();
-  show('New request', [patientTag(), field('What needs doing for this patient?', input),
-    buttonLink('Use example', () => { input.value = example(); input.oninput(); input.focus(); })],
+  show('Type update', [patientTag(), field('What should the team know or do?', input),
+    buttonLink('Use example', () => { input.value = updateExample(); input.oninput(); input.focus(); }),
+    make('p', 'On-device AI will suggest a handoff and any follow-up. Use fictional details only.', 'subtle')],
     [action('Cancel', close), review]);
   input.focus();
 }
-function reviewRequest(original) {
-  const draft = draftRequest(original);
-  const task = entry(draft.action, 2);
-  const context = entry(draft.context);
-  const goal = entry(draft.goal);
-  goal.placeholder = 'Optional · What would count as done?';
+function reviewUpdate(text) {
+  // Only the new input is classified. Saved handoffs are never read by the model.
+  const draft = draftTeamUpdate(text);
+  const previous = saved().text;
+  const addition = REQUESTS_ENABLED ? draft.handoff : text;
+  // Show the exact combined handoff for editing, including any older wording that no longer applies.
+  const handoff = entry([addition, previous].filter(Boolean).join('\n'), previous && addition ? 4 : 2);
+  const follow = entry(HANDOFF_ENABLED ? draft.followUp : text, 2);
+  handoff.id = 'draftHandoff';
+  follow.id = 'draftFollow';
+  handoff.placeholder = 'Optional team information';
+  follow.placeholder = 'Optional action for the team';
+  const error = make('p', '', 'warning');
   const source = make('details', '', 'source');
-  source.append(make('summary', 'Review original wording'), make('p', original),
-    buttonLink('Edit and redraft', () => composeRequest(original)));
-  const send = action('Post request', () => {
-    if (!newRequest(state, { action: task.value, context: context.value, goal: goal.value })) return;
+  source.append(make('summary', 'Original wording'), make('p', text),
+    buttonLink('Edit and try again', () => typeUpdate(text)));
+  const handoffText = () => HANDOFF_ENABLED ? normalizeText(handoff.value) : '';
+  const followText = () => REQUESTS_ENABLED ? normalizeText(follow.value) : '';
+  const changesHandoff = () => handoffText() && handoffText() !== previous;
+  const save = action('Save update', () => {
+    if (changesHandoff()) {
+      editDraft(state, handoffText());
+      if (!saveDraft(state, nowOnRound())) return;
+    }
+    if (followText()) newRequest(state, { action: followText() });
     close();
     render();
-    toast('Request posted for the whole team');
-  }, true, 'send');
-  task.oninput = () => { send.disabled = !task.value.trim(); };
-  task.oninput();
-  show('Review request', [patientTag(), make('p', 'Check the AI draft. Everyone on this list can see and update it once posted.'),
-    field('Request', task),
-    ...(draft.context ? [field('Context', context)] : []), field('Follow-up', goal), source],
-    [action('Record again', dictateRequest, false, 'mic'), send]);
-}
-function dictateRequest() {
-  capture({title: 'Dictate request', sample: example(), typed: () => composeRequest(), review: reviewRequest});
-}
-el('dictateNew').onclick = el('more').onclick = dictateRequest;
-el('typeNew').onclick = () => composeRequest();
-el('exampleNew').onclick = () => reviewRequest(example());
-
-function replyExample(item) {
-  if (/family|call|daughter|wife|son\b|phone|reach/i.test(subject(item))) {
-    return item.state === 'Tried' ? 'I reached the family and answered their questions.' : 'I left a voicemail. I’ll try again after lunch.';
+    toast('Team update saved');
+  }, true);
+  handoff.oninput = follow.oninput = () => {
+    error.textContent = changesHandoff() && validationError(handoff.value)
+      ? 'The combined handoff is over 1,000 characters. Shorten this update or edit the handoff first.' : '';
+    error.hidden = !error.textContent;
+    save.disabled = !!error.textContent || !(changesHandoff() || followText());
+  };
+  handoff.oninput();
+  const fields = [patientTag(), make('p', previous && addition
+    ? 'Your update appears above the previous handoff. Remove anything out of date.'
+    : 'Review before saving. Blank fields leave existing details unchanged.')];
+  if (HANDOFF_ENABLED) fields.push(field('Team handoff', handoff));
+  if (REQUESTS_ENABLED) fields.push(field('New follow-up', follow));
+  const open = openItems(state.patient);
+  if (open.length === 1) {
+    fields.push(buttonLink('Update existing follow-up instead', () => reviewFollowUp(open[0], text)));
   }
-  if (/record|report/i.test(subject(item))) return item.state === 'Tried' ? 'The report arrived.' : 'I asked for the records and I’m still waiting.';
-  return item.state === 'Tried' ? 'I checked and confirmed it.' : 'I tried but could not get through. I’ll check again after lunch.';
+  show('Review update', [...fields, error, source], [action('Cancel', close), save]);
 }
-function recordReply(item) {
-  capture({title: 'Dictate update', sample: replyExample(item), typed: () => typeReply(item),
-    review: text => reviewReply(item, text)});
+el('dictate').onclick = dictateUpdate;
+el('type').onclick = () => typeUpdate();
+
+function followExample(item) {
+  if (/family|daughter|son\b|call|phone/i.test(item.action)) {
+    return item.reply ? 'I reached the family and answered their questions.' : 'I left a voicemail. I’ll try again after lunch.';
+  }
+  return item.reply ? 'I checked and confirmed it.' : 'I tried but could not get through. I’ll check again after lunch.';
 }
-function typeReply(item) {
+function updateFollowUp(item) {
   const input = entry('', 3);
   input.placeholder = 'What happened?';
-  const next = action('Review update', () => reviewReply(item, input.value), true, 'sparkle');
-  input.oninput = () => { next.disabled = !input.value.trim(); };
+  const sample = followExample(item);
+  const review = action('Review update', () => reviewFollowUp(item, input.value), true);
+  input.oninput = () => { review.disabled = !input.value.trim(); };
   input.oninput();
-  show('Type update', [patientTag(), make('p', subject(item)), field('Your update', input),
-    buttonLink('Use example', () => { input.value = replyExample(item); input.oninput(); })],
-    [action('Cancel', close), next]);
-  input.focus();
+  const record = action('Dictate update', () => capture({
+    title: 'Update follow-up', sample,
+    typed: () => { showInput(); input.focus(); },
+    review: text => reviewFollowUp(item, text)
+  }), true, 'mic');
+  const history = make('details', '', 'source');
+  history.append(make('summary', 'Earlier updates'));
+  for (const h of item.history) history.append(make('p', CLINICIANS[h.author] + ' · ' + dateString(h.day) + ' · ' + h.text));
+  function showInput() {
+    show('Update follow-up', [patientTag(), make('strong', item.action),
+      ...(item.reply ? [make('p', item.reply, 'reply')] : []),
+      ...(item.history.length ? [history] : []), record, field('Or type an update', input),
+      buttonLink('Use example', () => { input.value = sample; input.oninput(); })],
+      [action('Cancel', close), review]);
+  }
+  showInput();
 }
-function update(item, status, text) {
-  if (!report(state, item, status, text)) return;
+function reviewFollowUp(item, text) {
+  const input = entry(text, 3);
+  const explanation = make('p', '', 'suggestion');
+  const complete = make('input');
+  complete.type = 'checkbox';
+  complete.id = 'completeFollow';
+  const label = make('label', '', 'checkLine');
+  label.append(complete, 'Mark follow-up complete');
+  const save = action('Save update', () => finishFollowUp(item, complete.checked, input.value), true);
+  input.oninput = () => {
+    const suggestion = assessReply(item.action, input.value);
+    complete.checked = suggestion.status === 'Done';
+    explanation.textContent = suggestion.reason;
+    save.disabled = !input.value.trim();
+  };
+  complete.onchange = () => { explanation.textContent = complete.checked ? 'This will close the follow-up.' : 'This follow-up will stay open.'; };
+  input.oninput();
+  show('Review follow-up', [patientTag(), make('strong', item.action), field('Team update', input), explanation, label],
+    [action('Cancel', close), save]);
+}
+function finishFollowUp(item, done, text) {
+  if (!report(state, item, done ? 'Done' : 'Tried', text)) return;
   close();
   render();
-  toast('Status updated · ' + status);
+  toast(done ? 'Follow-up complete' : 'Update saved · Follow-up still open');
 }
-function reviewReply(item, text) {
-  const input = entry(text, 3);
-  const suggestion = make('div', '', 'suggestion');
-  const choices = make('div', '', 'choices');
-  const submit = action('Post update', () => update(item, selected, input.value), true, 'send');
-  let selected = '';
-  function choose(value) {
-    selected = value;
-    for (const button of choices.children) button.setAttribute('aria-pressed', String(button.textContent === value));
-    submit.disabled = !value || !input.value.trim();
-  }
-  for (const status of ['Tried', 'Done']) choices.append(action(status, () => choose(status)));
-  input.oninput = () => {
-    const proposed = assessReply(subject(item), input.value);
-    suggestion.replaceChildren(icon('sparkle'), make('span', (proposed.status ? 'AI suggests ' + proposed.status + '. ' : '') + proposed.reason));
-    choose(proposed.status);
-  };
-  input.oninput();
-  show('Review update', [patientTag(), make('p', subject(item)), field('Your update', input), suggestion, choices],
-    [action('Record again', () => recordReply(item), false, 'mic'), submit]);
-}
-
-el('privatePreview').onclick = () => { el('team').open = true; editor.focus(); };
-el('chartMode').onclick = () => {
-  state.chart = !state.chart;
-  render();
-  if (state.chart) document.querySelector('.output').scrollIntoView({block: 'nearest'});
-  toast(state.chart ? 'Clinical summary and progress note shown' : 'Clinical summary and progress note hidden');
-};
-function reviewNote(text) {
-  const input = entry(text, 5);
-  input.placeholder = 'Enter fictional clinical observations';
-  show('Review clinical update', [patientTag(), make('p', 'Only this update and the clinical summary go into the example progress note.'),
-    field('Rounding update', input)], [action('Cancel', close), action('Save & preview', () => {
-      state.notes[state.day][state.patient] = input.value.trim();
-      persist();
-      el('preview').click();
-    }, true)]);
-}
-el('noteMic').onclick = () => capture({title: 'Dictate clinical update', sample: current().update,
-  typed: () => reviewNote(state.notes[state.day][state.patient] || ''), review: reviewNote});
-el('info').onclick = () => show('How on-device AI works', [
-  make('p', 'The demo runs English speech recognition on your device. The first recording loads about 66 MB. Audio and text stay in this tab.'),
-  make('p', 'A small local model organizes requests and suggests whether an update describes an attempt or a completed task. Check each draft.'),
-  make('p', 'This preview uses a different AI engine from the signed-in product. No real messages, orders or chart entries are created. Use only fictional details.'),
-], [action('Got it', close, true)]);
-render();

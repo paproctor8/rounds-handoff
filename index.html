@@ -9,149 +9,86 @@
   <meta name="theme-color" content="#132b49">
   <title>Hospital rounds · NovaScribe™ demo</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script defer src="patients.js?v=3"></script>
-  <script defer src="rounds.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="patients.js?v=4"></script>
+  <script defer src="rounds.js?v=4"></script>
   <script defer src="voice.js"></script>
-  <script defer src="requests.js?v=3"></script>
-  <script defer src="reply.js"></script>
-  <script defer src="app.js?v=3"></script>
-  <script defer src="team.js?v=3"></script>
+  <script defer src="requests.js?v=4"></script>
+  <script defer src="reply.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
+  <script defer src="chart.js?v=4"></script>
+  <script defer src="team.js?v=4"></script>
 </head>
 <body>
-  <header class="masthead">
-    <div class="width bar">
-      <div class="brand"><img src="mark.svg" width="37" height="37" alt="">NovaScribe<sup>™</sup></div>
-      <span class="tag">Demo</span><span class="notice">Fictional patients only</span>
-      <span class="spacer"></span>
-      <button role="switch" aria-checked="false" id="chartMode" class="ghost">Chart notes<span class="track"></span></button>
-      <button id="guide" class="ghost" aria-label="How to try it"><i data-icon="help"></i><span>How to try it</span></button>
-      <button id="reset" class="ghost" aria-label="Reset demo"><i data-icon="reset"></i><span>Reset demo</span></button>
-    </div>
-  </header>
-
-  <main class="width">
-    <noscript>Enable JavaScript to try this interactive demo.</noscript>
-    <p id="memory" class="warning" hidden>Tab storage is unavailable. Changes will be lost on reload.</p>
-    <div class="page-title">
-      <div>
-        <h1>Hospital rounds <span class="phoneLabel">Demo</span></h1>
-        <div class="subtitle"><span>Internal Medicine</span><b>·</b><span>4 West</span><b>·</b><span id="date"></span></div>
+  <main id="phone" aria-label="Hospital rounds demo">
+    <header>
+      <div class="brand">
+        <img src="mark.svg" width="29" height="29" alt="">NovaScribe
+        <button id="demo" aria-label="Demo controls" aria-haspopup="dialog"><span>Demo <i data-icon="down"></i></span></button>
       </div>
-      <div class="switcher">
-        <button id="allRequests" class="secondary"><i data-icon="list"></i>All requests<span id="requestCount"></span></button>
-        <label class="eyebrow" for="person">Demo user</label>
-        <select id="person" aria-label="Demo user"></select>
-      </div>
-    </div>
-    <div class="workspace">
-      <aside class="card" id="list" aria-labelledby="listHeading">
-        <div class="rosterHead">
-          <h2 id="listHeading">Patient list <span id="count"></span></h2>
-          <button id="dismissList" aria-label="Close patient list" class="small"><i data-icon="close"></i></button>
-        </div>
-        <div id="visitTotals">
-          <div id="visitCount" aria-live="polite"></div>
+      <nav id="navigation" hidden>
+        <button id="back"><i data-icon="left"></i>4 West</button>
+        <span id="room"></span>
+      </nav>
+    </header>
+    <noscript>Enable JavaScript to try the demo.</noscript>
+    <div id="memory" class="warning" hidden>Changes will be lost on reload. Tab storage is unavailable.</div>
+    <section class="screen" id="list" aria-labelledby="ward">
+      <div class="intro">
+        <h1 id="ward" tabindex="-1">4 West</h1>
+        <p>Internal Medicine <b>·</b> <span id="date"></span></p>
+        <div id="totals">
+          <strong id="visitCount" aria-live="polite"></strong>
           <progress id="visitProgress" aria-labelledby="visitCount"></progress>
         </div>
-        <label class="search"><i data-icon="search"></i><input id="search" type="search" placeholder="Find a patient or room" aria-label="Find a patient or room" autocomplete="off"></label>
-        <div id="roster"></div>
-        <div class="legend"><span id="openCount"></span><button class="link" id="advance"></button></div>
-      </aside>
-      <section class="card chart" aria-label="Selected patient">
-        <div class="identity">
-          <div>
-            <div class="room"><i data-icon="bed"></i><span id="room"></span></div>
-            <h2 id="name"></h2>
-            <div class="details" id="details"></div>
-            <div id="visit">
-              <button class="secondary" id="markSeen"><i data-icon="check"></i>Mark seen today</button>
-              <span id="seenBy" role="status" hidden></span>
-              <button class="link" id="undoSeen" aria-label="Undo seen today" hidden>Undo</button>
-            </div>
-          </div>
-          <div class="arrows">
-            <button id="showList" class="small" aria-controls="list" aria-label="Patient list"><i data-icon="list"></i>Patients</button>
-            <button id="prev" class="small" aria-label="Previous patient"><i data-icon="left"></i></button>
-            <button id="next" class="small" aria-label="Next patient"><i data-icon="right"></i></button>
-          </div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Find a patient or room" aria-label="Find a patient or room" autocomplete="off"></label>
+      </div>
+      <div id="roster"></div>
+      <button class="link" id="add"><i data-icon="plus"></i>Add patient</button>
+    </section>
+    <section class="screen" id="detail" aria-labelledby="name" hidden>
+      <div id="identity">
+        <h1 id="name" tabindex="-1"></h1>
+        <div id="visit">
+          <button id="markSeen"><i data-icon="check"></i>Mark seen today</button>
+          <span id="seenBy" role="status" hidden></span>
+          <button class="link" id="undoSeen" aria-label="Undo seen today" hidden>Undo</button>
         </div>
-
-        <section class="panel requests" aria-label="Team requests">
-          <div class="row sectionTitle">
-            <h3><i data-icon="list"></i>Team requests</h3>
-            <div class="actions">
-              <button id="more" class="secondary" hidden><i data-icon="mic"></i>Dictate request</button>
-              <button id="typeNew" class="link"><i data-icon="edit"></i>Type request</button>
-            </div>
-          </div>
-          <p class="teamHint">Everyone on this list can see and update each request.</p>
-          <div id="askBox">
-            <button class="primary mic" id="dictateNew"><i data-icon="mic"></i>Dictate request</button>
-            <div id="tryBox"><p id="tryText"></p><button class="link" id="exampleNew">Use example</button></div>
-          </div>
-          <div id="thread"></div>
-        </section>
-        <details id="team" class="panel">
-          <summary><i data-icon="message"></i><strong>Team handoff</strong> <span class="private">For reference</span><i data-icon="down"></i></summary>
-          <div class="privateBody">
-          <div class="row">
-            <label for="handoff">Shared details the team should know. Keep requests in the list above.</label>
-          </div>
-          <textarea id="handoff" rows="3" placeholder="Type a handoff for the team…" autocomplete="off" spellcheck="false" aria-describedby="validation"></textarea>
-          <p id="validation" class="error" role="alert" hidden></p>
-          <div id="conflict" class="warning" hidden>
-            <strong id="conflictTitle"></strong>
-            <p id="theirs"></p>
-            <div class="actions">
-              <button class="secondary" id="accept">Use the saved text</button>
-              <button class="secondary" id="keep">Keep my text</button>
-            </div>
-          </div>
-          <div class="row saveRow">
-            <div class="status" aria-live="polite" id="status"></div>
-            <div class="actions">
-              <button id="undo" class="link" hidden>Undo changes</button>
-              <button id="save" class="primary"><i data-icon="check"></i>Save</button>
-            </div>
-          </div>
-          </div>
-        </details>
-        <button id="privatePreview" aria-label="Edit team handoff"></button>
-
-        <section class="panel output" hidden>
-          <div class="row">
-            <h3><i data-icon="file"></i>Progress note</h3>
-            <div class="actions">
-              <button class="link" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
-              <button class="secondary" id="preview">View note <i data-icon="right"></i></button>
-            </div>
-          </div>
-          <div class="summary">
-            <div class="row">
-              <h4>Clinical summary</h4>
-              <button id="edit" class="link"><i data-icon="edit"></i>Edit<span class="long"> summary</span></button>
-            </div>
-            <p id="clinical"></p>
-            <small>Appears in the note’s Interval history. Team requests and handoffs stay out of the note.</small>
-          </div>
-        </section>
+      </div>
+      <section class="panel" id="handoffPanel">
+        <div class="row">
+          <h2>Team handoff</h2>
+          <button class="link" id="editTeam">Edit</button>
+        </div>
+        <p id="handoff"></p>
+        <p class="byline" id="author"></p>
       </section>
-    </div>
-    <footer>
-      <div><i data-icon="shield"></i><span>Fictional patients only. This demo runs in one tab.</span></div>
-      <button id="info" class="link">How on-device AI works</button>
-    </footer>
+      <section class="panel" id="followUps" aria-label="Follow-ups" hidden></section>
+      <div class="panel" id="updateActions">
+        <button class="primary" id="dictate"><i data-icon="mic"></i>Dictate update</button>
+        <button class="link" id="type">Type instead</button>
+      </div>
+      <section class="panel" id="chartSection" hidden>
+        <div class="row"><h2>Progress note</h2><button id="preview" class="link">View note</button></div>
+        <div class="row"><strong>Clinical summary</strong><button id="edit" class="link">Edit summary</button></div>
+        <p id="clinical"></p>
+        <button class="secondary" id="noteMic"><i data-icon="mic"></i>Dictate note</button>
+      </section>
+      <button id="next"></button>
+    </section>
+    <div id="toast" role="status" hidden></div>
   </main>
-
+  <div class="outside">
+    <span>Fictional patients only</span><span>·</span>
+    <button id="guide">How to try it</button>
+  </div>
   <dialog id="modal" aria-labelledby="title">
     <div class="row modalTop">
       <h2 id="title"></h2>
-      <button id="close" class="small" aria-label="Close dialog"><i data-icon="close"></i></button>
+      <button id="close" aria-label="Close dialog"><i data-icon="close"></i></button>
     </div>
     <div id="modalBody"></div>
     <div class="actions modalActions" id="buttons"></div>
   </dialog>
-  <div id="toast" role="status" hidden></div>
 </body>
 </html>

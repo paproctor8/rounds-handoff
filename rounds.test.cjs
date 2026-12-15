@@ -1,12 +1,32 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { initialState, markSeen, undoSeen, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
+const { initialState, patientsFor, addPatient, markSeen, undoSeen, editDraft, saveDraft, validationError, normalizeText, progressNote } = require('./rounds.js');
 
 const patient = {
   id: 'one', name: 'Example A', room: '401', age: 66, sex: 'F', day: 3,
   reason: 'Observation', team: 'TEAM_ONLY', summary: 'First day', tomorrow: 'Second day'
 };
 const setup = () => initialState([patient, { ...patient, id: 'two', room: '402', team: '' }]);
+
+test('Added patients stay in room order with independent visits, no chart and no borrowed handoff', () => {
+  const s = setup();
+  assert.equal(addPatient(s, '   ', '400A'), null);
+  assert.equal(addPatient(s, 'Fictional name', ''), null);
+  const a = addPatient(s, '  Fictional A ', ' 400A ');
+  assert.deepEqual(patientsFor(s, [patient]).map(p => p.room), ['400A', '401']);
+  assert.equal(a.name, 'Fictional A');
+  assert.equal(a.summary, undefined);
+  assert.equal(s.saved[a.id].text, '');
+  s.patient = a.id;
+  assert.ok(markSeen(s));
+  assert.equal(s.seen[0].one, undefined);
+  s.day = 1;
+  const b = addPatient(s, 'Fictional B', '12');
+  assert.deepEqual(patientsFor(s, [patient]).map(p => p.id), [b.id, a.id, patient.id]);
+  assert.deepEqual(s.seen[1], {});
+  s.day = 0;
+  assert.equal(patientsFor(s, [patient]).length, 2);
+});
 
 test('Visits are explicit, shared by all NPs, and independent of patient requests and charting', () => {
   const s = setup();

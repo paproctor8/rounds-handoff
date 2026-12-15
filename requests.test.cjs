@@ -1,24 +1,68 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { draftRequest, newRequest, report, requestList } = require('./requests.js');
+const { draftTeamUpdate, newRequest, report, requestList, reopenFollowUp } = require('./requests.js');
 const { initialState, progressNote } = require('./rounds.js');
 const { assessReply } = require('./reply.js');
 
 const patient = { id: 'one', room: '401', team: 'Team only', summary: 'One', tomorrow: 'Two' };
 const sample = 'Can someone please call her daughter after rounds and let me know when you reach her.';
 
-test('Team dictation keeps the action, context and goal without choosing a recipient', () => {
-  assert.deepEqual(draftRequest(sample), {
-    action: 'Call her daughter after rounds', context: '', goal: 'Let me know when you reach her'
+test('A team update suggests only handoff text unless there is a clear action', () => {
+  for (const handoff of [
+    '', 'The records arrived.', 'She hears better on the right. Stand on her right when speaking.',
+    'I left a voicemail. I’ll try again after lunch.', 'I reached her daughter.',
+    'Called her daughter after rounds.', 'Call completed this morning.', 'Dr. Lee called back.',
+    'The family will call after lunch.', 'No need to call her daughter.', 'Please do not call before nine.',
+    'Check was done earlier.', 'Follow up scheduled for Friday.', 'Still waiting for the records.',
+    'Call light within reach.', 'When her family arrives, please let us know.',
+    'She said please call me later.'
+  ]) assert.deepEqual(draftTeamUpdate(handoff), { handoff, followUp: '' }, handoff);
+});
+
+test('A new team update separates a stated action without losing timing or the finish line', () => {
+  assert.deepEqual(draftTeamUpdate('She hears better on the right. Please call her daughter after nine and make sure you reach her.'), {
+    handoff: 'She hears better on the right.', followUp: 'Call her daughter after nine and make sure you reach her.'
   });
-  assert.deepEqual(draftRequest('Please call her daughter after rounds and let the team know when you reach her.'), {
-    action: 'Call her daughter after rounds', context: '', goal: 'Let the team know when you reach her'
+  assert.deepEqual(draftTeamUpdate('Family is here. Check with case management after lunch.'), {
+    handoff: 'Family is here.', followUp: 'Check with case management after lunch.'
   });
-  assert.deepEqual(draftRequest("Her daughter can join by phone after nine. Please call her after rounds and let me know when you've reached her."), {
-    action: 'Call her after rounds', context: 'Her daughter can join by phone after nine',
-    goal: "Let me know when you've reached her"
+  assert.deepEqual(draftTeamUpdate('Her sister is at the bedside. Please confirm the ride home before noon.'), {
+    handoff: 'Her sister is at the bedside.', followUp: 'Confirm the ride home before noon.'
   });
-  assert.equal(draftRequest('Please do not call before noon.').action, 'Do not call before noon');
+  assert.deepEqual(draftTeamUpdate('Please check with case management. Her son is here. He has questions.'), {
+    handoff: 'Her son is here. He has questions.', followUp: 'Check with case management.'
+  });
+  assert.deepEqual(draftTeamUpdate('Family is here please confirm the pickup time.'), {
+    handoff: 'Family is here', followUp: 'Confirm the pickup time.'
+  });
+});
+
+test('A follow-up alone leaves the handoff untouched', () => {
+  const expected = { handoff: '', followUp: 'Call her daughter after rounds and let me know when you reach her.' };
+  assert.deepEqual(draftTeamUpdate('Please call her daughter after rounds and let me know when you reach her.'), expected);
+  assert.deepEqual(draftTeamUpdate(sample), expected);
+  assert.deepEqual(draftTeamUpdate('Call her daughter after rounds. Let us know when you reach her.'), {
+    handoff: '', followUp: 'Call her daughter after rounds. Let us know when you reach her.'
+  });
+});
+
+function suggestedAction(text) {
+  return { action: draftTeamUpdate(text).followUp };
+}
+
+test('Checking off and reopening a follow-up restores the last attempt on the correct patient', () => {
+  const s = initialState([patient]);
+  assert.ok(newRequest(s, suggestedAction(sample)));
+  const [item] = requestList(s, patient.id);
+  assert.ok(report(s, item, 'Tried', 'Voicemail'));
+  assert.ok(report(s, item, 'Done'));
+  s.patient = 'other';
+  assert.equal(reopenFollowUp(s, item), false);
+  s.patient = patient.id;
+  assert.ok(reopenFollowUp(s, item));
+  assert.equal(item.reply, 'Voicemail');
+  assert.equal(item.state, 'Tried');
+  assert.equal(reopenFollowUp(s, item), false);
 });
 
 test('Every NP sees all requests for the patient and can complete their own work', () => {
@@ -26,7 +70,7 @@ test('Every NP sees all requests for the patient and can complete their own work
   const team = ['np', 'md', 'pa'];
   for (const role of team) {
     s.role = role;
-    assert.ok(newRequest(s, draftRequest('Please check transport.')));
+    assert.ok(newRequest(s, suggestedAction('Please check transport.')));
   }
   for (const role of team) {
     s.role = role;
@@ -42,11 +86,11 @@ test('Every NP sees all requests for the patient and can complete their own work
 
 test('One NP posts, a second tries and a third finishes the next day. Suggestions alone never update the list', () => {
   const s = initialState([patient]);
-  assert.ok(newRequest(s, draftRequest(sample)));
+  assert.ok(newRequest(s, suggestedAction(sample)));
   s.role = 'pa';
   const [r] = requestList(s, patient.id);
   const reply = 'I left a voicemail and will retry after lunch.';
-  const suggestion = assessReply(r.action + ' ' + r.goal, reply);
+  const suggestion = assessReply(r.action, reply);
   assert.equal(suggestion.status, 'Tried');
   assert.equal(r.state, 'Open');
   assert.ok(report(s, r, suggestion.status, reply));
@@ -73,7 +117,7 @@ test('One NP posts, a second tries and a third finishes the next day. Suggestion
 
 test('Reject blank actions, unknown actors, wrong-patient updates and invalid status changes', () => {
   const s = initialState([patient]);
-  const draft = draftRequest(sample);
+  const draft = suggestedAction(sample);
   assert.equal(newRequest(s, { ...draft, action: '   ' }), false);
   assert.ok(newRequest(s, draft));
   const [r] = requestList(s, patient.id);
@@ -96,10 +140,10 @@ test('Reject blank actions, unknown actors, wrong-patient updates and invalid st
 
 test('The next morning keeps unfinished work and hides completed requests', () => {
   const s = initialState([patient]);
-  assert.ok(newRequest(s, draftRequest(sample)));
-  assert.ok(newRequest(s, draftRequest('Please check transport.')));
+  assert.ok(newRequest(s, suggestedAction(sample)));
+  assert.ok(newRequest(s, suggestedAction('Please check transport.')));
   s.role = 'md';
-  const transport = requestList(s, patient.id).find(r => r.action === 'Check transport');
+  const transport = requestList(s, patient.id).find(r => r.action === 'Check transport.');
   assert.ok(report(s, transport, 'Done', 'Checked transport.'));
   s.role = 'pa';
   s.day = 1;

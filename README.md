@@ -1,28 +1,29 @@
 # Hospital rounds
 
-[Open the interactive demo](https://paproctor8.github.io/rounds-handoff/)
+[Open the interactive phone demo](https://paproctor8.github.io/rounds-handoff/)
 
-Round on six fictional inpatients with a shared list for three nurse practitioners. All three NPs are simulated in one browser tab. Use only fictional information. This demonstration has no real accounts, cross-device delivery, EHR connection or production AI access. Do not use it for patient care.
+Explore six fictional hospital patients on one team list. On a desktop the demo stays in a 390-pixel-wide phone view. On a phone it uses the available screen. No login or installation is required.
 
-## A one-minute walkthrough
+**Use fictional information only.** All three nurse practitioners are simulated in one tab. This demonstration has no live accounts, cross-device delivery, EHR connection or production AI service. Do not use it for patient care.
 
-1. Open room 401. Choose **Mark seen today** after the simulated visit. The patient list shows the NP and the day's progress. The NP who marked the visit can undo it.
-2. Tap **Dictate request**, allow the microphone and wait for **Listening**. Say "Please call her daughter after rounds and let the team know when you reach her."
-3. Choose **Stop & review** and check the draft. **Post request** shares it with everyone on the list. No recipient is needed. You can also type or try the example.
-4. Choose **All requests** to see work across rooms. Select room 401. Any NP can add an update, including the person who posted the request. The demo user menu lets you see the same work from another NP's perspective.
-5. **Dictate update** with "I left a voicemail. I'll try again after lunch." Review the proposed **Tried** status and post the update.
-6. Select **Next morning** in the patient list. Visits reset for the new day. Open and Tried requests stay visible. Dictate "I spoke with her daughter and answered her questions." Confirm **Done** and check the earlier update.
+## Walk through 4 West
 
-Use **Team handoff** for shared details that need no action. **Chart notes** starts off. Switch it on to view the daily clinical summary, dictate a clinical update and preview or copy a sample progress note. Hiding chart notes preserves the work. Only the patient header, clinical summary and clinical update appear in the note.
+1. Start on the list. Two patients have already been seen. Their names are gray. Bold names still need a visit. An orange flag means a follow-up is open.
+2. Tap **401 · Evelyn Brooks**. Review the team handoff and choose **Mark seen today**. Return to **4 West** to see her name change. The NP who marked the visit can undo it. Visiting a patient leaves follow-ups open.
+3. Reopen room 401. Under **Follow-up**, tap **Update**, then **Dictate update**. Allow microphone access and wait for **Listening**. Say “I left a voicemail. I’ll try again after lunch.” Choose **Stop & review**, check the draft and save it. The flag stays visible.
+4. Tap **Demo** next to the logo to switch NPs or try **Next morning**. Visits reset each simulated morning. Handoffs and unfinished work carry over. Open room 401 and dictate a follow-up update saying “I spoke with her daughter and answered her questions.” Check the completion suggestion before saving. A completed follow-up can be reopened that day.
+5. Try **Dictate update** in room 406. Say “Her sister is at the bedside. Please confirm the ride home before noon.” Review the handoff and optional follow-up together. You can also use **Type instead** and **Use example**.
+
+Use **Edit** to revise the shared handoff directly. **Add patient** adds a fictional patient to the list in room order. The **Demo** menu also offers reset and optional chart notes for the six built-in patients. The sample progress note includes only the patient header, daily clinical summary and clinical update.
 
 ## What runs locally
 
-- Speech recognition loads about 66 MB of [bundled assets](voice/NOTICE.md) on first use. Wait for the recording indicator. Use a current browser with microphone permission over HTTPS or localhost. Clips stop after 90 seconds. Short English dictations work best.
-- The local request classifier compares spoken clauses with fictional examples to separate the main request, context and follow-up. Speak one request at a time.
-- A small English update classifier and checks against the requested outcome propose a status. For example, leaving a voicemail can fulfill a request to leave a message, while a request to reach someone stays open. The speaker confirms. Speech and intent recognition can make mistakes.
-- The chart preview uses a fixed sample layout. The production hospital note writer and its physician-specific formatting settings are separate.
-- Audio is processed in memory. Confirmed work and typed handoff drafts use this tab's session storage with an in-memory fallback. No audio files are saved or uploaded. Reset restores all examples. Each demo user sees the same posted work. The user menu simulates attribution and provides no real access control.
+- English speech recognition loads about 66 MB of [bundled assets](voice/NOTICE.md) on first use. Use a current browser with microphone permission over HTTPS or localhost. Clips stop after 90 seconds. Short dictations work best.
+- Local classification separates a new update into handoff text and optional follow-up. Only the new input is classified. Existing handoff text is shown for review without being analyzed.
+- When updating a specific follow-up, the demo compares the reported outcome to the requested action and suggests whether to check it off. An NP reviews the transcription and confirms the result. Speech and intent recognition can make mistakes.
+- The optional chart preview uses a fixed sample layout. Production hospital note generation and physician formatting settings are separate.
+- The demo processes audio in memory. It keeps confirmed work in the current tab’s session storage with an in-memory fallback. The role selector simulates attribution. It provides no real access control. Reset restores the six original cases.
 
 ## Development
 
-Serve the directory over localhost, for example with `python3 -m http.server 8000 --bind 127.0.0.1`. No build or API key is needed. Run `node --test *.test.cjs` for the visit, request, update, handoff and chart tests. Visit tracking, requests and the typed handoff have independent switches in `rounds.js`.
+Serve this directory on localhost with `python3 -m http.server 8000 --bind 127.0.0.1`. No build or API key is needed. Run `node --test *.test.cjs` for visit, roster, follow-up, handoff and chart tests. Demo feature switches live in `rounds.js`.
